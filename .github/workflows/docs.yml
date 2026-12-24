@@ -1,0 +1,29 @@
+# Validates documentation links in the parent repository.
+# Submodules are private repos and are validated by their own CI.
+name: docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Markdown relative links and anchors
+        run: node scripts/check-docs.mjs
+      - name: Check whitespace errors
+        run: git diff --check $(git hash-object -t tree /dev/null) HEAD -- . ':(exclude)*.md'
