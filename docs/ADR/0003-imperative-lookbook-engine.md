@@ -42,4 +42,4 @@ every frame and make the exact timings hard to guarantee.
 
 ## Implementation status
 
-Proposed in this ADR; implemented in `auren-storefront`.
+**Implemented · Verified** (2026-12-25) in `auren-storefront`.

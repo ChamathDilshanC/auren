@@ -37,12 +37,12 @@ flowchart LR
 dependencies: Google Fonts (via `next/font`, self-hosted at build time) and the image
 host for the reference cut-outs.
 
-## 2. Containers and responsibilities — Proposed
+## 2. Containers and responsibilities — Implemented · Verified
 
 | Container | Responsibility | Holds secrets? |
 |---|---|---|
 | **Storefront** (`auren-storefront`) | Server-renders the lookbook shell with the catalog; client engine runs all interactions; bag kept in `localStorage` | No (only the public API URL) |
-| **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor; calls the API with the user's access token | No (publishable/anon key only) |
+| **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor; calls the API with the user's access token | No (publishable key only) |
 | **API** (`auren-api`) | Public catalog, admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
 | **Supabase Postgres** | Catalog data, constraints, RLS | — |
 | **Supabase Auth** | Admin identities; `app_metadata.role = "admin"` marks admins | — |
@@ -50,7 +50,7 @@ host for the reference cut-outs.
 
 Rationale: [ADR-0002](ADR/0002-api-as-the-single-writer.md).
 
-## 3. Repository and module map — Proposed
+## 3. Repository and module map — Implemented
 
 ```text
 auren (parent)
@@ -60,25 +60,26 @@ auren (parent)
 │       ├── app/                   layout.tsx · page.tsx · globals.css
 │       ├── components/lookbook/   Lookbook.tsx (React shell) · lookbook.css
 │       └── lib/
-│           ├── catalog/           types · fetch-catalog (API + seed fallback) · seed snapshot
+│           ├── catalog/           types · normalize · get-catalog ('use cache', API + seed fallback) · seed
 │           └── lookbook/          engine + feature modules (hotspots, panels, cursor, lens, …)
-│                                  pure modules: layout · money · bag · search · placement
+│                                  pure modules: layout · money · bag · search · placement · crop
 ├── apps/admin       (submodule)   auren-admin
 │   └── src/
-│       ├── app/(auth)/login       sign-in
-│       ├── app/(panel)/…          dashboard · looks · looks/[id] · currencies · settings
+│       ├── proxy.ts               session refresh + optimistic route protection
+│       ├── app/login · app/not-authorised
+│       ├── app/(admin)/…          dashboard · looks · looks/[id] · currencies · settings
 │       ├── components/ui/         suiss/ui registry components (vendored)
-│       ├── components/admin/      LookCanvas · CropPreview · forms
-│       └── lib/                   api-client · supabase (browser/server) · validation
+│       ├── components/admin/      look canvas · crop preview · product dialog · tables · forms
+│       └── lib/                   api/ (client, types) · supabase/ · auth/ · validation · geometry · …
 └── services/api     (submodule)   auren-api
     └── app/
         ├── main.py                app factory, CORS, error handlers
         ├── core/                  config (pydantic-settings) · security (JWT) · errors · logging
-        ├── api/routes/            public.py · admin.py · health.py
+        ├── api/routes/            public.py (health, catalog) · admin.py
         ├── schemas/               Pydantic request/response models
         ├── services/              catalog_service.py (business rules)
         ├── repositories/          base (Protocol) · memory · supabase (httpx/PostgREST)
-        ├── storage/               base · supabase storage · local (dev)
+        ├── storage/images.py      ImageStorage protocol · Supabase Storage · local (memory mode)
         └── data/seed_catalog.json seed source of truth
 ```
 
@@ -107,7 +108,7 @@ flowchart TB
 
 ## 5. Data flows
 
-### 5.1 Storefront catalog read — Proposed
+### 5.1 Storefront catalog read — Implemented · Verified
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +128,7 @@ sequenceDiagram
 If `API_URL` is unset or the request fails, the storefront renders the bundled seed
 snapshot and logs the failure server-side (FR-023).
 
-### 5.2 Admin write — Proposed
+### 5.2 Admin write — Implemented · Verified
 
 ```mermaid
 sequenceDiagram
@@ -135,7 +136,7 @@ sequenceDiagram
   participant AUTH as Supabase Auth
   participant API
   participant DB as Postgres
-  A->>AUTH: signInWithPassword (anon key)
+  A->>AUTH: signInWithPassword (publishable key)
   AUTH-->>A: session (access JWT in cookies)
   A->>API: PATCH /v1/admin/products/{id} · Bearer JWT
   API->>API: verify signature (JWKS or HS256), aud, exp, app_metadata.role == admin
@@ -144,13 +145,14 @@ sequenceDiagram
   API-->>A: 200 product
 ```
 
-### 5.3 Image upload — Proposed
+### 5.3 Image upload — Implemented · Verified
 
-Admin posts `multipart/form-data` to `POST /v1/admin/uploads`; the API checks MIME
-type (PNG/WebP/JPEG) and size (≤ 10 MB), stores the object under
-`look-images/<uuid>.<ext>` and returns the public URL; the admin saves it on the look.
+The admin posts `multipart/form-data` (field `file`) to `POST /v1/admin/uploads`. The API
+reads at most 10 MB, identifies the type from the file's bytes (PNG/WebP/JPEG), stores the
+object as `looks/<random>.<ext>` in the `look-images` bucket and returns the public URL.
+The admin measures the image's natural size and saves both on the look.
 
-## 6. Database relationships — Proposed
+## 6. Database relationships — Implemented · Verified
 
 ```mermaid
 erDiagram
@@ -208,10 +210,10 @@ erDiagram
   }
 ```
 
-Full column definitions, constraints and policies will live in
-`docs/DATABASE_SCHEMA.md` when the migration lands.
+Full column definitions, constraints, functions and policies:
+[DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 
-## 7. API contract summary — Proposed
+## 7. API contract summary — Implemented · Verified
 
 | Method | Path | Auth |
 |---|---|---|
@@ -227,61 +229,70 @@ Full column definitions, constraints and policies will live in
 | GET/PATCH | `/v1/admin/settings` | admin |
 | POST | `/v1/admin/uploads` | admin |
 
-The full contract will be documented in `docs/API_SPEC.md`; FastAPI also serves
-OpenAPI at `/docs` (disabled when `APP_ENV=production`).
+The full contract, with error codes and models, is in [API_SPEC.md](API_SPEC.md).
+FastAPI also serves OpenAPI at `/docs` (disabled when `APP_ENV=production`).
 
-## 8. Authentication and authorisation — Proposed
+## 8. Authentication and authorisation — Implemented · Verified
 
 - Supabase Auth issues access JWTs (`aud = authenticated`).
 - The API verifies: signature (HS256 with `SUPABASE_JWT_SECRET` **or** asymmetric keys from
   `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`), expiry, audience, and that
   `app_metadata.role == "admin"`. `app_metadata` is writable only with the service role,
   so users cannot grant themselves admin.
-- The admin app's server-side session refresh (`@supabase/ssr`) only gates navigation;
-  **authorisation is enforced by the API**.
+- The admin's `proxy.ts` refreshes the session cookie (`@supabase/ssr`) and redirects from
+  the verified claims (`getClaims()`): signed-out users to `/login`, non-admins to
+  `/not-authorised`. This only gates navigation; **authorisation is enforced by the API**.
 - RLS: anon/authenticated may `select` published looks/products, active currencies and
   settings; no insert/update/delete policies exist, so only the service role writes.
 
-## 9. Caching strategy — Proposed
+## 9. Caching strategy — Implemented · Verified
 
-- Storefront catalog fetch revalidates every 30 s (Next.js data cache); admin changes
-  appear within that window.
+- The storefront's catalog function is a `'use cache'` entry with
+  `cacheLife({ stale: 300, revalidate: 30, expire: 3600 })`, so admin changes appear
+  within about 30 s.
+- The API sends `Cache-Control: public, max-age=15, s-maxage=30` on `GET /v1/catalog` and
+  `no-store` on every admin response.
 - Images are served by their host/CDN with their own cache headers; the storefront
   preloads all look images before the intro.
 - No server-side cache in the API (catalog is small; Postgres + PostgREST suffice).
 
-## 10. Configuration and secrets boundaries — Proposed
+## 10. Configuration and secrets boundaries — Implemented
 
 | Module | Variables (placeholders in `.env.example`) | Secret? |
 |---|---|---|
-| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `CORS_ORIGINS`, `STORAGE_BUCKET`, `LOG_LEVEL` | service role key, JWT secret |
+| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `JWT_AUDIENCE`, `STORAGE_BUCKET`, `PUBLIC_BASE_URL`, `MAX_UPLOAD_BYTES`, `CORS_ORIGINS`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS` | service role key, JWT secret |
 | Storefront | `API_URL` | No |
-| Admin | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STOREFRONT_URL` | No (public by design) |
+| Admin | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STOREFRONT_URL` | No (public by design) |
 
-## 11. Error handling, retries and idempotency — Proposed
+## 11. Error handling, retries and idempotency — Implemented · Verified
 
-- One error envelope: `{"error": {"code": "not_found", "message": "Look not found"}}`.
+- One error envelope: `{"error": {"code": "not_found", "message": "Look not found"}}`;
+  validation errors add `details` (`[{loc, msg, type}]`). Codes: [API_SPEC.md](API_SPEC.md#errors).
 - Validation errors → 422 with field details; auth 401/403; conflicts (duplicate slug) 409.
-- Outbound PostgREST/Storage calls use a 10 s timeout; failures map to 502 without leaking
-  upstream bodies.
+- Outbound PostgREST/Storage calls use a 10 s timeout (`HTTP_TIMEOUT_SECONDS`); failures
+  (unreachable, timeout or unexpected response) map to 502 without leaking upstream bodies.
+  503 means admin authentication is not configured.
+- The admin's API client times out after 20 s and shows every failure as a toast or an
+  inline field error.
 - `PUT /currencies/{code}` and `PATCH` endpoints are idempotent; `POST` creates are not
   retried automatically.
 
-## 12. Observability — Proposed
+## 12. Observability — Implemented
 
-Structured `logging` (JSON-like key/value) in the API with request method, path,
-status and duration; no tokens or bodies logged. Storefront logs catalog fetch failures
+Structured `logging` (key/value) in the API with request method, path, status and
+duration; no headers, tokens or bodies logged. The same middleware adds
+`X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Storefront logs catalog fetch failures
 server-side. Metrics/tracing are out of MVP scope.
 
-## 13. Testing architecture — Proposed
+## 13. Testing architecture — Implemented · Verified
 
 | Layer | Tooling |
 |---|---|
 | API unit/integration | pytest + FastAPI TestClient against the memory backend; JWT tests with generated HS256 and ES256 keys; storage tests with a fake |
-| Storefront logic | Vitest on pure modules (layout, money, bag, search, placement, crop) |
-| Admin logic | Vitest on validation and API-client helpers |
+| Storefront logic | Vitest on pure modules (layout, money, bag, search, placement, crop, format, catalog normalisation) and DOM helpers |
+| Admin logic | Vitest on validation, the API client, auth routing, geometry and helpers |
 | UI | Manual browser verification (desktop + phone) via Claude in Chrome; Playwright e2e is **Proposed** |
-| Database | `supabase db reset` applies migrations + seed on a local stack |
+| Database | The local Supabase stack applies migrations + seed (`supabase start` / `supabase db reset`); exercised through the API's Supabase backend |
 
 See [QUALITY_GATES.md](QUALITY_GATES.md).
 
@@ -295,7 +306,8 @@ flowchart LR
   V2 --> SB
 ```
 
-Hosting is not decided (PRD OQ-3). No deployment configuration exists yet.
+Hosting is not decided (PRD OQ-3). No deployment configuration exists yet. The local
+runbook and production requirements are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## 15. Scalability and reliability
 

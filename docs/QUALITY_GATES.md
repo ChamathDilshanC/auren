@@ -14,10 +14,11 @@ Not applicable / Not run / Blocked** — never assumed. Policy: [AGENTS.md §16]
 | Build | n/a (interpreted) | `pnpm build` | `pnpm build` | — |
 | Docs links | — | — | — | `node scripts/check-docs.mjs` |
 | Migrations | — | — | — | `supabase db reset` on a local stack (when Docker is available) |
-| Visual check | — | Browser at ~1440, ~900, ~390 px | Browser at ~1440 px | — |
+| Visual check | — | Browser at desktop, ~900, ~390 px | Browser at desktop, ~900, ~390 px | — |
 
-Status of the tooling: **Implemented** for the parent docs check (this PR); module gates
-become **Implemented** when each module lands and are listed in that module's README.
+Status of the tooling: **Implemented · Verified**. Every gate above runs in CI for its
+repository and passed on each module's first merged pull request (2026-12-25). Each module
+README lists its commands.
 
 ## 2. CI
 
@@ -29,8 +30,10 @@ become **Implemented** when each module lands and are listed in that module's RE
 | `auren-admin` | `.github/workflows/ci.yml` | install (frozen lockfile), lint, typecheck, test, build |
 
 Workflow rules: `permissions: contents: read`; `concurrency` cancels superseded runs on
-the same ref; no secrets are used (builds run with placeholder public env values); actions
-are pinned to major versions — pinning to commit SHAs is **Proposed** hardening.
+the same ref; no secrets or environment values are used (the storefront builds from its
+bundled seed, and the admin reads its public variables only at runtime); actions are
+pinned to major versions — pinning to commit SHAs is **Proposed** hardening. GitGuardian's
+GitHub app also scans every pull request for secrets.
 
 ## 3. Thresholds
 

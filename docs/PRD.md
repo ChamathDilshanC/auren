@@ -5,7 +5,7 @@
 | Product | AUREN interactive lookbook store + admin panel |
 | Maintainer | [@ChamathDilshanC](https://github.com/ChamathDilshanC) |
 | Document status | Living document — statuses updated with each merged task |
-| Last reviewed | 2026-12-24 |
+| Last reviewed | 2026-12-25 |
 
 Status legend: **Implemented** · **Verified** · **Proposed** · **Assumption** · **Open Question**
 (see [docs/README.md](README.md#evidence-legend)).
@@ -87,30 +87,30 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-001 | Full-bleed stage (no margins, page never scrolls) with radial grey gradient and SVG grain overlay; one layer per published look in admin order | P0 | Proposed |
-| FR-002 | Figure layout: subject height = 80 % vh, feet line at 90.5 % vh, subject centred at 50 vw, width cap 50 % vw; phones < 640 px use 60 % / 78 % / 62 %; recomputed on resize; elliptical floor shadow | P0 | Proposed |
-| FR-003 | Background wordmark (collab in caps) with per-character masks, fitted to ≤ 94 % vw (125 % in fullscreen), rolling letter swap on slide change | P0 | Proposed |
-| FR-004 | Signature slide transition (1150 ms): coincident clip-path wipes, figure transforms + blur, seam hairline with "02 — VESPER" label; no opacity fades | P0 | Proposed |
-| FR-005 | Navigation by arrows, ←/→ keys, dots, wheel (> 18 delta, 1.3 s lock), index overlay and drag (> 70 px, figure follows at 0.35×, spring-back); wraps around | P0 | Proposed |
-| FR-006 | Slide counter with two digit reels, "/05" total and progress line `scaleX(n/total)` | P1 | Proposed |
-| FR-007 | Info block (collab, season, "This look N positions", size range, look total) with line-masked swaps; "+" adds every item in size M, 220 ms apart | P0 | Proposed |
-| FR-008 | Collab mark (bottom-right) with clip-path wipe swap | P2 | Proposed |
-| FR-009 | Hint row with "Drag to browse", five dot buttons, "Hold to zoom" | P1 | Proposed |
-| FR-010 | Hotspots: pinging dot, leg, frosted tag (name, blue price, caret); hover reveals S/M/L/XL chips; chip adds to bag; tag click opens quick view; staged in/out animations; tags flip/shift to stay on screen | P0 | Proposed |
-| FR-011 | Quick-view drawer: close-up crop with zoom-in and slow pan, code line, name, price, description, colour swatches (flash on change), size grid, add button (shake + "Select a size" without size; blue sweep + "Added ✓" with size), accordion (Composition, Fit & care, Shipping) | P0 | Proposed |
-| FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; toast "Added — <name>, <size>" for 2.2 s | P0 | Proposed |
-| FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, demo "Checkout →"; bag persists in `localStorage` | P0 | Proposed |
-| FR-014 | Search overlay: huge input, live filtering, "12 PIECES ACROSS 5 LOOKS" / "3 PIECES MATCHING "BOOT"" counter, 4:5 crop results; result click goes to the look then opens its quick view | P1 | Proposed |
-| FR-015 | Index overlay: five columns with full-model cards, number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Proposed |
-| FR-016 | Hold-to-zoom lens (200 ms hold, < 6 px movement): 230 px circle at 2.4× following the pointer | P1 | Proposed |
-| FR-017 | Currency selector (USD, EUR, GBP, JPY — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms | P1 | Proposed |
-| FR-018 | Fullscreen focus mode (button or F): layers scale 1.14 from 50 % 90 %, chrome clips away, wordmark refits | P2 | Proposed |
-| FR-019 | Custom cursor on fine pointers with contextual labels; enlarged recording mode via `?rec` (also skips the loader) | P2 | Proposed |
-| FR-020 | Intro: ink loader with rising store-name letters and 000→100 counter, wipe-up, then the choreographed reveal of look 01 | P1 | Proposed |
-| FR-021 | Mouse parallax (lerp 0.06) on figures and the opposing wordmark | P2 | Proposed |
-| FR-022 | Responsive rules at ≤ 1100, ≤ 900 and ≤ 640 px; touch drag via pointer events; custom cursor hidden on coarse pointers | P0 | Proposed |
-| FR-023 | Catalog loaded from the API (`GET /v1/catalog`, revalidated ≤ 30 s); bundled seed snapshot used when the API is not configured or unreachable | P0 | Proposed |
-| FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Proposed |
+| FR-001 | Full-bleed stage (no margins, page never scrolls) with radial grey gradient and SVG grain overlay; one layer per published look in admin order | P0 | Implemented · Verified |
+| FR-002 | Figure layout: subject height = 80 % vh, feet line at 90.5 % vh, subject centred at 50 vw, width cap 50 % vw; phones < 640 px use 60 % / 78 % / 62 %; recomputed on resize; elliptical floor shadow | P0 | Implemented · Verified |
+| FR-003 | Background wordmark (collab in caps) with per-character masks, fitted to ≤ 94 % vw (125 % in fullscreen), rolling letter swap on slide change | P0 | Implemented · Verified |
+| FR-004 | Signature slide transition (1150 ms): coincident clip-path wipes, figure transforms + blur, seam hairline with "02 — VESPER" label; no opacity fades | P0 | Implemented · Verified |
+| FR-005 | Navigation by arrows, ←/→ keys, dots, wheel (> 18 delta, 1.3 s lock), index overlay and drag (> 70 px, figure follows at 0.35×, spring-back); wraps around | P0 | Implemented · Verified |
+| FR-006 | Slide counter with two digit reels, "/05" total and progress line `scaleX(n/total)` | P1 | Implemented · Verified |
+| FR-007 | Info block (collab, season, "This look N positions", size range, look total) with line-masked swaps; "+" adds every item in size M, 220 ms apart | P0 | Implemented · Verified |
+| FR-008 | Collab mark (bottom-right) with clip-path wipe swap | P2 | Implemented · Verified |
+| FR-009 | Hint row with "Drag to browse", five dot buttons, "Hold to zoom" | P1 | Implemented · Verified |
+| FR-010 | Hotspots: pinging dot, leg, frosted tag (name, blue price, caret); hover reveals S/M/L/XL chips; chip adds to bag; tag click opens quick view; staged in/out animations; tags flip/shift to stay on screen | P0 | Implemented · Verified |
+| FR-011 | Quick-view drawer: close-up crop with zoom-in and slow pan, code line, name, price, description, colour swatches (flash on change), size grid, add button (shake + "Select a size" without size; blue sweep + "Added ✓" with size), accordion (Composition, Fit & care, Shipping) | P0 | Implemented · Verified |
+| FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; toast "Added — <name>, <size>" for 2.2 s | P0 | Implemented · Verified |
+| FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, demo "Checkout →"; bag persists in `localStorage` | P0 | Implemented · Verified |
+| FR-014 | Search overlay: huge input, live filtering, "12 PIECES ACROSS 5 LOOKS" / "3 PIECES MATCHING "BOOT"" counter, 4:5 crop results; result click goes to the look then opens its quick view | P1 | Implemented · Verified |
+| FR-015 | Index overlay: five columns with full-model cards, number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Implemented · Verified |
+| FR-016 | Hold-to-zoom lens (200 ms hold, < 6 px movement): 230 px circle at 2.4× following the pointer | P1 | Implemented · Verified |
+| FR-017 | Currency selector (USD, EUR, GBP, JPY — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms | P1 | Implemented · Verified |
+| FR-018 | Fullscreen focus mode (button or F): layers scale 1.14 from 50 % 90 %, chrome clips away, wordmark refits | P2 | Implemented · Verified |
+| FR-019 | Custom cursor on fine pointers with contextual labels; enlarged recording mode via `?rec` (also skips the loader) | P2 | Implemented · Verified |
+| FR-020 | Intro: ink loader with rising store-name letters and 000→100 counter, wipe-up, then the choreographed reveal of look 01 | P1 | Implemented · Verified |
+| FR-021 | Mouse parallax (lerp 0.06) on figures and the opposing wordmark | P2 | Implemented |
+| FR-022 | Responsive rules at ≤ 1100, ≤ 900 and ≤ 640 px; touch drag via pointer events; custom cursor hidden on coarse pointers | P0 | Implemented · Verified |
+| FR-023 | Catalog loaded from the API (`GET /v1/catalog`, revalidated ≤ 30 s); bundled seed snapshot used when the API is not configured or unreachable | P0 | Implemented · Verified |
+| FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Implemented |
 
 ### Storefront acceptance criteria (selected)
 
@@ -134,14 +134,14 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-030 | Email/password sign-in with Supabase Auth; session refreshed server-side; signed-out users redirected to `/login`; non-admin users see an "not authorised" state | P0 | Proposed |
-| FR-031 | Dashboard: counts (looks, published, products, average price) and quick links | P1 | Proposed |
-| FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Proposed |
-| FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box drawn visually on the image with numeric fine-tuning | P0 | Proposed |
-| FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image, tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation | P0 | Proposed |
-| FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order | P1 | Proposed |
-| FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion | P1 | Proposed |
-| FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Proposed |
+| FR-030 | Email/password sign-in with Supabase Auth; session refreshed server-side; signed-out users redirected to `/login`; non-admin users see an "not authorised" state | P0 | Implemented · Verified |
+| FR-031 | Dashboard: counts (looks, published, products, average price) and quick links | P1 | Implemented · Verified |
+| FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Implemented · Verified |
+| FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
+| FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image, tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation | P0 | Implemented · Verified |
+| FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order | P1 | Implemented · Verified |
+| FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion | P1 | Implemented · Verified |
+| FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Implemented · Verified |
 
 ### Admin acceptance criteria (selected)
 
@@ -157,13 +157,13 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-050 | `GET /v1/catalog` returns store settings, active currencies and published looks with published products, ordered | P0 | Proposed |
-| FR-051 | Admin REST endpoints for looks, products, reorder, currencies and settings under `/v1/admin`, protected by Supabase JWT verification (HS256 secret or JWKS) and the admin role claim | P0 | Proposed |
-| FR-052 | `POST /v1/admin/uploads` stores PNG/WebP/JPEG ≤ 10 MB in the public `look-images` bucket and returns its public URL | P0 | Proposed |
-| FR-053 | `GET /health` reports service status and active data backend | P1 | Proposed |
-| FR-054 | In-memory data backend (seeded) for local development and automated tests; Supabase backend for real deployments | P0 | Proposed |
-| FR-060 | Postgres schema with PK/FK/unique/check constraints, `updated_at` triggers, indexes for ordering, RLS enabled on every table with public read of published content only | P0 | Proposed |
-| FR-061 | Seed with the five reference looks, twelve garments, four currencies and default settings | P0 | Proposed |
+| FR-050 | `GET /v1/catalog` returns store settings, active currencies and published looks with published products, ordered | P0 | Implemented · Verified |
+| FR-051 | Admin REST endpoints for looks, products, reorder, currencies and settings under `/v1/admin`, protected by Supabase JWT verification (HS256 secret or JWKS) and the admin role claim | P0 | Implemented · Verified |
+| FR-052 | `POST /v1/admin/uploads` stores PNG/WebP/JPEG ≤ 10 MB in the public `look-images` bucket and returns its public URL | P0 | Implemented · Verified |
+| FR-053 | `GET /health` reports service status and active data backend | P1 | Implemented · Verified |
+| FR-054 | In-memory data backend (seeded) for local development and automated tests; Supabase backend for real deployments | P0 | Implemented · Verified |
+| FR-060 | Postgres schema with PK/FK/unique/check constraints, `updated_at` triggers, indexes for ordering, RLS enabled on every table with public read of published content only | P0 | Implemented · Verified |
+| FR-061 | Seed with the five reference looks, twelve garments, four currencies and default settings | P0 | Implemented · Verified |
 
 ## 11. User workflows
 
@@ -203,15 +203,15 @@ flowchart LR
 
 | ID | Requirement | Status |
 |---|---|---|
-| NFR-001 | Storefront never scrolls; `html, body { height: 100%; overflow: hidden }` | Proposed |
-| NFR-002 | Slide transitions use clip-path and transforms only | Proposed |
-| NFR-003 | `prefers-reduced-motion: reduce` collapses choreography to near-instant state changes and disables parallax, ping and pan loops | Proposed |
-| NFR-004 | Keyboard: every control reachable and operable; visible focus; Esc closes overlays; drawers are labelled dialogs that move and restore focus | Proposed |
-| NFR-005 | Text contrast ≥ WCAG AA for body copy in drawers and admin (decorative wordmark exempt) | Proposed |
-| NFR-006 | Performance target: transitions at display refresh rate on a mid-range laptop; storefront LCP < 2.5 s on fast 4G (**targets, not yet measured**) | Proposed |
-| NFR-007 | Security: service-role key only on the API server; JWT verified on every admin call; uploads validated; CORS allowlist | Proposed |
-| NFR-008 | No real brand names or logos; all collaborations are invented | Proposed |
-| NFR-009 | Reproducible setup documented per module; lockfiles committed | Proposed |
+| NFR-001 | Storefront never scrolls; `html, body { height: 100%; overflow: hidden }` | Implemented · Verified |
+| NFR-002 | Slide transitions use clip-path and transforms only | Implemented · Verified |
+| NFR-003 | `prefers-reduced-motion: reduce` collapses choreography to near-instant state changes and disables parallax, ping and pan loops | Implemented · Verified |
+| NFR-004 | Keyboard: every control reachable and operable; visible focus; Esc closes overlays; drawers are labelled dialogs that move and restore focus | Implemented · Verified |
+| NFR-005 | Text contrast ≥ WCAG AA for body copy in drawers and admin (decorative wordmark exempt) | Implemented |
+| NFR-006 | Performance target: transitions at display refresh rate on a mid-range laptop; storefront LCP < 2.5 s on fast 4G (**targets, not yet measured**) | Proposed (not measured) |
+| NFR-007 | Security: service-role key only on the API server; JWT verified on every admin call; uploads validated; CORS allowlist | Implemented · Verified |
+| NFR-008 | No real brand names or logos; all collaborations are invented | Implemented |
+| NFR-009 | Reproducible setup documented per module; lockfiles committed | Implemented |
 
 ## 14. Dependencies
 
@@ -262,7 +262,7 @@ Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images host
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 — Governance | AGENTS/CLAUDE, documentation suite, repositories | Implemented (this PR) |
-| 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Proposed |
+| 0 — Governance | AGENTS/CLAUDE, documentation suite, repositories | Implemented |
+| 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Implemented · Verified (not deployed) |
 | 2 — Commerce | Real checkout, orders, customer accounts, analytics | Proposed |
 | 3 — Operations | Deployment pipelines, monitoring, asset CDN, live FX | Proposed |

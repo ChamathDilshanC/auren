@@ -9,7 +9,7 @@ humans alike); this guide is the practical walkthrough. The sole listed maintain
 | Tool | Version | Used by |
 |---|---|---|
 | Git | ≥ 2.40 | everything (submodules) |
-| Node.js | ≥ 20 (developed on 24) | storefront, admin, docs check |
+| Node.js | ≥ 20 for the storefront and docs check; ≥ 22 for the admin (`@supabase/supabase-js`); developed on 24 | storefront, admin, docs check |
 | pnpm | ≥ 10 | storefront, admin |
 | Python | ≥ 3.12 (developed on 3.13) | API |
 | uv | ≥ 0.5 | API |

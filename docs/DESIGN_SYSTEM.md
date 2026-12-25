@@ -6,9 +6,10 @@ Two surfaces share one restrained, Helvetica-style visual language:
 - **Admin panel** — a calm work tool built from suiss/ui (Base UI) components, themed
   with the same ink/grey palette and blue price accent.
 
-Status labels follow [docs/README.md](README.md#evidence-legend). Everything below is
-**Proposed** until the corresponding module lands; implemented tokens are mirrored in
-`apps/storefront/src/app/globals.css` and `apps/admin/src/app/globals.css`.
+Status labels follow [docs/README.md](README.md#evidence-legend). The tokens and rules
+below are **Implemented** in both modules and mirrored in
+`apps/storefront/src/app/globals.css` (plus `lookbook.css`) and
+`apps/admin/src/app/globals.css`. Items marked **Proposed** are not built.
 
 ## 1. Design principles
 
@@ -58,8 +59,11 @@ alpha .18, `opacity .35`, `mix-blend-mode: multiply`). Selection: ink background
 
 The admin maps the same palette onto suiss/ui's semantic variables
 (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, …): background
-`#f4f4f4`, foreground/primary ink `#0d0d0d`, muted `#8b8b8b`, borders `rgba(0,0,0,.12)`,
-accent blue `#1747e6` for prices and focus rings, destructive red for deletes.
+`#f4f4f4`, foreground/primary ink `#0d0d0d`, muted text `#6f6f6f`, borders
+`rgba(0,0,0,.12)`, accent blue `#1747e6` for prices and focus rings, destructive red
+`#d0312d` for deletes. The admin's muted text is darker than the storefront's `--mute`
+(`#8b8b8b`, 3.1:1 on `#f4f4f4`) because admin secondary text is working copy that must
+meet WCAG AA: `#6f6f6f` measures 4.57:1 on the page and 5.02:1 on white cards.
 Light theme only (dark theme is **Proposed**, not planned for MVP).
 
 ### 3.3 Typography

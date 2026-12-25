@@ -35,4 +35,4 @@ includes FastAPI. We need one place for authorisation, validation and secrets.
 
 ## Implementation status
 
-Proposed in this ADR; implemented by `auren-api` and consumed by the two Next.js apps.
+**Implemented · Verified** (2026-12-25) by `auren-api` and consumed by the two Next.js apps.

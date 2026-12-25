@@ -552,17 +552,17 @@ Never fabricate tests, commits, pushes, PRs, merges, deployments, scores or cert
 
 | Purpose | Command (run from the module directory) | Status |
 |---|---|---|
-| Clone everything | `git clone --recurse-submodules https://github.com/ChamathDilshanC/auren.git` | Proposed |
-| Docs link check (parent) | `node scripts/check-docs.mjs` | Implemented |
-| API dev server | `uv run uvicorn app.main:app --reload --port 8000` | Proposed |
-| API checks | `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` | Proposed |
-| Storefront dev | `pnpm dev` (port 3000) | Proposed |
-| Admin dev | `pnpm dev` (port 3001) | Proposed |
-| Next.js checks | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | Proposed |
-| Local Supabase | `supabase start` / `supabase db reset` (parent root) | Proposed |
+| Clone everything | `git clone --recurse-submodules https://github.com/ChamathDilshanC/auren.git` | Implemented |
+| Docs link check (parent) | `node scripts/check-docs.mjs` | Implemented · Verified |
+| API dev server | `uv run uvicorn app.main:create_app --factory --reload --port 8000` | Implemented · Verified |
+| API checks | `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` | Implemented · Verified |
+| Storefront dev | `pnpm dev` (port 3000) | Implemented · Verified |
+| Admin dev | `pnpm dev` (port 3001; Node ≥ 22) | Implemented · Verified |
+| Next.js checks | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | Implemented · Verified |
+| Local Supabase | `supabase start` / `supabase status -o env` / `supabase db reset` (parent root; ports 554xx) | Implemented · Verified |
+| Create or promote an admin | `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… ADMIN_EMAIL=… ADMIN_PASSWORD=… node scripts/create-admin-user.mjs` (parent root) | Implemented |
 
-Commands marked *Proposed* become *Implemented* when their module lands; keep this
-table and module READMEs in sync.
+Keep this table, [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and the module READMEs in sync.
 
 ## 29. Permanent lifecycle for every future task
 

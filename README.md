@@ -8,18 +8,18 @@ hotspot tags on every garment. Visitors browse with a masked wipe transition, pi
 from hover tags, open quick views, build a bag, search the archive and switch currencies.
 Store operators manage everything the storefront shows from the admin panel.
 
-> **Status:** governance bootstrap. The documentation suite and engineering policy are in
-> place; the API, storefront and admin are being implemented in their submodule
-> repositories (see [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
+> **Status:** platform MVP implemented and verified locally (2026-12-25). The API,
+> storefront and admin panel are merged in their submodule repositories. Nothing is
+> deployed yet, and checkout is a demo (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
 
 ## Architecture at a glance
 
 | Module | Path | Repository | Stack | Status |
 |---|---|---|---|---|
-| Storefront | `apps/storefront` | `auren-storefront` | Next.js · Tailwind CSS v4 · TypeScript | Proposed |
-| Admin panel | `apps/admin` | `auren-admin` | Next.js · Tailwind CSS v4 · suiss/ui (Base UI) · Supabase Auth | Proposed |
-| API | `services/api` | `auren-api` | FastAPI · Pydantic v2 · httpx · PyJWT | Proposed |
-| Database | `supabase/` | this repo | Supabase Postgres · Auth · Storage | Proposed |
+| Storefront | `apps/storefront` | `auren-storefront` | Next.js · Tailwind CSS v4 · TypeScript | Implemented · Verified |
+| Admin panel | `apps/admin` | `auren-admin` | Next.js · Tailwind CSS v4 · suiss/ui (Base UI) · Supabase Auth | Implemented · Verified |
+| API | `services/api` | `auren-api` | FastAPI · Pydantic v2 · httpx · PyJWT | Implemented · Verified |
+| Database | `supabase/` | this repo | Supabase Postgres · Auth · Storage | Implemented · Verified |
 
 The storefront reads one public catalog endpoint; the admin authenticates with Supabase
 and writes only through the API, which alone holds the service-role key. Details:
@@ -31,35 +31,51 @@ and writes only through the API, which alone holds the service-role key. Details
 auren/
 ├── AGENTS.md · CLAUDE.md      engineering governance (canonical) + Claude Code entry point
 ├── CONTRIBUTING.md · CONTRIBUTORS.md · CHANGELOG.md
-├── docs/                      PRD, architecture, design system, standards, ADRs
-├── scripts/check-docs.mjs     relative-link checker for Markdown
-├── supabase/                  (planned) migrations and seed
-├── apps/storefront/           (planned submodule) auren-storefront
-├── apps/admin/                (planned submodule) auren-admin
-└── services/api/              (planned submodule) auren-api
+├── docs/                      PRD, architecture, API spec, database schema, deployment,
+│                              design system, standards, ADRs
+├── scripts/
+│   ├── check-docs.mjs         relative-link checker for Markdown
+│   └── create-admin-user.mjs  creates or promotes a Supabase admin user
+├── supabase/                  Supabase CLI project: config (ports 554xx), migrations, seed
+├── apps/storefront/           submodule → auren-storefront (lookbook, port 3000)
+├── apps/admin/                submodule → auren-admin (admin panel, port 3001)
+└── services/api/              submodule → auren-api (FastAPI, port 8000)
 ```
 
 ## Prerequisites
 
-Git ≥ 2.40, Node.js ≥ 20 with pnpm ≥ 10, Python ≥ 3.12 with uv, optionally Supabase CLI
-and Docker for a local database. Full list: [CONTRIBUTING.md](CONTRIBUTING.md#1-prerequisites).
+Git ≥ 2.40, Node.js ≥ 22 (the admin needs it; the storefront runs on ≥ 20) with pnpm ≥ 10,
+Python ≥ 3.12 with uv, and the Supabase CLI with Docker for the local database. Full list:
+[CONTRIBUTING.md](CONTRIBUTING.md#1-prerequisites).
 
 ## Getting started
 
 ```bash
 git clone --recurse-submodules https://github.com/ChamathDilshanC/auren.git
 cd auren
-node scripts/check-docs.mjs   # validate documentation links
+supabase start                # local database, auth and storage (applies migrations + seed)
 ```
 
-Module run, test and build commands will be documented here and in each module README as
-the modules land.
+Then start the API (`services/api`), create an admin user, and run the admin
+(`apps/admin`) and the storefront (`apps/storefront`). The step-by-step runbook, with the
+environment variables for each module, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+For a quick look without a database, the API's `DATA_BACKEND=memory` serves the seed
+catalog, and the storefront alone renders its bundled seed.
+
+| Module | Run | Checks |
+|---|---|---|
+| API | `uv run uvicorn app.main:create_app --factory --reload --port 8000` | `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` |
+| Storefront | `pnpm dev` (http://localhost:3000) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
+| Admin | `pnpm dev` (http://localhost:3001) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
+| Parent | — | `node scripts/check-docs.mjs` |
 
 ## Documentation
 
 Start at [docs/README.md](docs/README.md). Key documents: [PRD](docs/PRD.md) ·
-[Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) ·
-[Coding standards](docs/CODING_STANDARDS.md) · [Quality gates](docs/QUALITY_GATES.md).
+[Architecture](docs/ARCHITECTURE.md) · [API spec](docs/API_SPEC.md) ·
+[Database schema](docs/DATABASE_SCHEMA.md) · [Deployment](docs/DEPLOYMENT.md) ·
+[Design system](docs/DESIGN_SYSTEM.md) · [Coding standards](docs/CODING_STANDARDS.md) ·
+[Quality gates](docs/QUALITY_GATES.md). Each module also has its own README.
 
 ## Contributing
 

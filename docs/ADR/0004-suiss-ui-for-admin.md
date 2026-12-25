@@ -35,4 +35,4 @@ project as source, built on **Base UI** (`@base-ui/react`) with Phosphor icons.
 
 ## Implementation status
 
-Proposed in this ADR; implemented in `auren-admin`.
+**Implemented · Verified** (2026-12-25) in `auren-admin`.
