@@ -38,5 +38,6 @@ submodule" architecture.
 
 ## Implementation status
 
-Repositories created 2026-12-24 (private). Submodules are registered in the parent once
-their first feature PRs merge.
+Repositories created 2026-12-24 (private). **Implemented** (2026-12-25): the three
+submodules are registered in the parent (`.gitmodules`), each pointing at its first merged
+`main` commit.

@@ -93,7 +93,9 @@ async def get_look(self, look_id: UUID) -> Look:
 - Tailwind v4 utilities for the admin and general storefront markup.
 - The lookbook stylesheet is plain CSS using the design tokens as custom properties;
   class names are short, BEM-ish (`.hs-tag`, `.qv-media`), scoped under `.lb`.
-- No `!important` except the documented cursor override for fine pointers.
+- No `!important`, with two documented exceptions: the storefront's cursor override for
+  fine pointers (`cursor: none`), and the `prefers-reduced-motion: reduce` blocks in both
+  apps' `globals.css`, which must beat component-level animation and transition timings.
 
 ## 5. Naming quick reference
 

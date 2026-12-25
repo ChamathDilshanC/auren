@@ -13,6 +13,8 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 6. [CONTRIBUTING.md](../CONTRIBUTING.md) — workflow, branches, commits, PRs
 7. [CODING_STANDARDS.md](CODING_STANDARDS.md) — stack-specific conventions
 8. [QUALITY_GATES.md](QUALITY_GATES.md) — checks, CI, thresholds, manual checklist
+9. Task-specific: [API_SPEC.md](API_SPEC.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md),
+   [DEPLOYMENT.md](DEPLOYMENT.md)
 
 ## Required documents
 
@@ -31,6 +33,9 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 |---|---|
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Language and framework conventions |
 | [QUALITY_GATES.md](QUALITY_GATES.md) | Validation commands and merge conditions |
+| [API_SPEC.md](API_SPEC.md) | API contract: endpoints, authentication, errors, models |
+| [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | Tables, constraints, functions, RLS policies, storage, migrations |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Local runbook (ports, start order, admin provisioning) and production requirements |
 
 ## Architectural decision records
 
@@ -43,9 +48,14 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 
 ## Module documentation
 
-Each submodule repository has its own `README.md`, `AGENTS.md` and `CLAUDE.md`:
-`apps/storefront` (auren-storefront), `apps/admin` (auren-admin), `services/api`
-(auren-api). Links to them are added here once the submodules are registered.
+Each submodule repository has its own `README.md`, `AGENTS.md` and `CLAUDE.md`. In a
+recursive clone they are under the module paths; on GitHub (private repositories):
+
+| Module | Path | Repository |
+|---|---|---|
+| Storefront | `apps/storefront` | [auren-storefront](https://github.com/ChamathDilshanC/auren-storefront#readme) |
+| Admin panel | `apps/admin` | [auren-admin](https://github.com/ChamathDilshanC/auren-admin#readme) |
+| API | `services/api` | [auren-api](https://github.com/ChamathDilshanC/auren-api#readme) |
 
 ## Evidence legend
 
