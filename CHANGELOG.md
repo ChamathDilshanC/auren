@@ -28,6 +28,24 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - API: Vercel entry point (`app/asgi.py`, `[tool.vercel] entrypoint`).
 - API: a public documentation page at `/`, styled like a modern docs site, with search,
   copyable examples and live "Send request" buttons. It covers the public contract only.
+- Sri Lankan rupee (LKR, `Rs`) as the store's default currency. A new
+  `store_settings.default_currency` setting chooses the currency a first-time visitor sees
+  (migration `20261228062412_lkr_default_currency_live_rates.sql`).
+- Live exchange rates (ADR-0006): the API applies the day's USD rates from the free,
+  keyless fawazahmed0 exchange-api (jsDelivr, with a Cloudflare Pages fallback), caches
+  them for an hour, and falls back to the stored rates when the feed fails. The catalog
+  reports `exchange_rates.source` (`live` or `stored`) and `as_of`. A new
+  `store_settings.live_exchange_rates` switch turns it off. Optional API variables:
+  `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS`.
+- Storefront checkout (`/checkout`): contact and delivery details, delivery or store
+  pickup, and payment by test card or cash on delivery. Koko, Payzy and Mintpay are shown
+  as "under development". It includes an order summary with a currency switch, an order
+  confirmation, and a printed receipt (Kokonut UI Receipt Printer, MIT, vendored).
+- Storefront: toast notifications through `goey-toast` for add-to-bag, checkout errors
+  and order progress.
+- Admin: "Default currency" and "Live exchange rates" settings. The currencies table
+  marks the default currency, cannot deactivate it, and shows each currency's live rate
+  next to its stored rate.
 
 ### Security
 
@@ -53,3 +71,8 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - The admin needs Node.js ≥ 22 (`@supabase/supabase-js`).
 - Admin muted text is `#6f6f6f` for WCAG AA contrast; `!important` is allowed in the
   reduced-motion override.
+- The seed lists LKR first and sets it as the default currency. `supabase/seed.sql`
+  inserts currencies before settings, because settings now reference a currency.
+- The admin settings form sends only the fields that changed, so stores whose database
+  does not have the new settings columns yet can still save their other settings.
+- The bag's Checkout button now opens `/checkout` instead of showing a demo message.

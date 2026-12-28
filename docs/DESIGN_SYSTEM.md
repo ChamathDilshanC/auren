@@ -1,8 +1,10 @@
 # AUREN — Design System
 
-Two surfaces share one restrained, Helvetica-style visual language:
+Three surfaces share one restrained, Helvetica-style visual language:
 
 - **Storefront lookbook** — editorial, motion-led, specified to the pixel.
+- **Storefront checkout** (`/checkout`) — a white, quiet form surface built with Tailwind
+  on the same tokens: ink buttons, hairlines, blue prices.
 - **Admin panel** — a calm work tool built from suiss/ui (Base UI) components, themed
   with the same ink/grey palette and blue price accent.
 
@@ -48,8 +50,17 @@ below are **Implemented** in both modules and mirrored in
 | search panel | `#efefef` | Search overlay |
 | index panel | `#e9e9e9` | Index overlay |
 | scrim | `rgba(20,20,20,.18)` | Behind drawers |
-| toast | ink pill, green dot `#2fd46b` | Add/checkout feedback |
-| error | `#d0312d` | "Select a size" validation |
+| toast | goey-toast light theme: white pill, green check (success), blue (info), red (error) | Add-to-bag and checkout feedback |
+| `--error` | `#d0312d` | "Select a size", checkout field errors |
+
+Checkout (white surface) adds:
+
+| Token | Value | Role |
+|---|---|---|
+| `--soft` | `#6b6b6b` | Secondary text on white (WCAG AA) |
+| `--paper` | `#f6f6f6` | Order summary panel, empty state |
+| `--ok` / `--ok-bg` | `#17703c` / `#edf7f0` | Savings box ("Free delivery unlocked") |
+| test mode | dot `#e0a100`; badge `#fff4d6` / `#7a5600`; notice `#fff8e6` / `#6b4c00` | "Test mode" pill, card "TEST" badge, test-card notice |
 
 Stage background: `radial-gradient(120% 90% at 50% 45%, #ececec 0%, #e4e4e4 55%, #d9d9d9 100%)`
 plus a grain overlay (`feTurbulence` fractalNoise, baseFrequency .9, 2 octaves, grey at
@@ -87,6 +98,9 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 
 - Side padding `--pad: clamp(16px, 2.6vw, 38px)`; nav padding `24px var(--pad)`.
 - No outer margins: stage and figures are full-bleed; the page never scrolls.
+- Checkout: content max-width 1180 px with `--pad` sides; a sticky 64 px header; a
+  two-column grid from 900 px (summary 360 px, 400 px from 1100 px; gaps 48 / 80 px).
+  The document still never scrolls: the checkout scrolls inside its own fixed container.
 - Counter top `clamp(86px, 11.5vh, 120px)`; info bottom `clamp(26px, 4.2vh, 44px)`,
   width `clamp(210px, 18vw, 270px)`; total row `clamp(26px, 5vh, 54px)` below sub-lines.
 - Admin: 4 px base grid, 240 px sidebar, content max-width 1200 px.
@@ -100,6 +114,8 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 | Round buttons (arrows, close, qty, icon) | 50 % | none; hover tint |
 | Lens | 50 % | `0 26px 60px -16px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.9), 0 0 0 5px rgba(0,0,0,.18)` |
 | Hotspot dot | 50 % | `0 1px 6px rgba(0,0,0,.25)` |
+| Checkout option cards, payment tiles, summary panel | 3 px | none; selected card: 1 px ink border + 1 px inset ink ring |
+| Checkout inputs and buttons | 2 px | none |
 | Admin cards/dialogs | suiss/ui defaults | suiss/ui defaults |
 
 ### 3.6 Motion
@@ -115,8 +131,10 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 Signature durations: slide transition **1150 ms**; wordmark out 520 ms (18 ms stagger) /
 in 900 ms (28 ms); info out 420 ms (55 ms) / in 760 ms; counter reels 1000 ms (+70 ms
 second digit); progress 1.1 s; drawers .85 s; scrim .8 s; search .9 s; index 1 s;
-fly-to-bag 950 ms; toast 2.2 s hold. All timings live in one constants module in the
-storefront (`src/lib/lookbook/constants.ts`).
+fly-to-bag 950 ms. All lookbook timings live in one constants module in the storefront
+(`src/lib/lookbook/constants.ts`). Toasts hold 2.2 s, or 4 s with a second line
+(`src/lib/notify.ts`). The checkout's simulated payment takes 1.4 s, and its receipt prints
+and tears with the vendored receipt printer's own motion.
 
 **Reduced motion** (`prefers-reduced-motion: reduce`): durations collapse to ~0,
 parallax, ping, close-up pan and blur are disabled; state still changes correctly.
@@ -129,6 +147,14 @@ parallax, ping, close-up pan and blur are disabled; state still changes correctl
 | ≤ 900 px | Hide "Hold to zoom"; tighten Fullscreen and logo gaps |
 | ≤ 640 px (phone) | Nav padding 18/16 px, hide Account + Fullscreen; counter top 70 px, progress 118 px; info spans bottom (16/16/20) with 16 px titles; collab mark hidden; hint = dots only at top-right; tags 150 px / 11 px / 18 px leg / 24 px offset; arrows at 44 % height; figure 60 % vh with feet at 78 %; index = horizontal scroll-snap row (72 % cards) |
 | `pointer: coarse` | Custom cursor hidden; drag via pointer events |
+
+Checkout: below 900 px the order summary collapses into a "Show order summary" bar above
+the form, and the receipt sits below the confirmation details. Two-up rows inside the form
+(delivery cards, field pairs, 3-column payment tiles) follow the **form's** width through
+container queries (from 480 px). They therefore stack beside the sidebar at 900–1099 px.
+Inputs use 16 px text below 640 px so iOS does not zoom. Toasts sit
+`clamp(60px, 8vh, 80px)` above the bottom edge at every width, clear of the lookbook's hint
+and total rows.
 
 ## 4. Navigation patterns
 
@@ -162,12 +188,27 @@ parallax, ping, close-up pan and blur are disabled; state still changes correctl
 | Accordion row | closed · open (+ rotates 45°) | native `<details>` |
 | Bag drawer row | entering · idle · removing (collapse + slide 40 px) | |
 | Empty bag | — | copy in §7 |
-| Toast | hidden · shown (slides up) | `role="status"` |
+| Toast (goey-toast on Sonner) | success · info · error · progress (loading → success) · with a second line | bottom centre; announced through hidden `role="status"` / `role="alert"` regions |
 | Search overlay | closed · open; results empty/non-empty | |
 | Index overlay | closed · open; active card outline | |
 | Lens | hidden · open (scale-in) | pointer-events none |
 | Custom cursor | dot · ring (over buttons) · pressed · labelled | fine pointers only; `?rec` enlarges |
 | Loader | counting · exiting | skipped with `?rec` |
+
+### 5.1a Storefront checkout
+
+| Component | States | Notes |
+|---|---|---|
+| Header | sticky, translucent white + blur | store name · "Secure checkout" (≥ 640 px) · "Test mode" pill |
+| Section | numbered (`01`–`03`) with hairline above | aside slot (for example "Nothing is charged") |
+| Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; reveals card fields while selected |
+| Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | `aria-invalid` + `aria-describedby` |
+| Test-card notice | — | amber; "Use test card" fills 4242… |
+| Payment tile (upcoming) | rest · hover | dashed border, "Under development" pill, `aria-disabled`, toast on click |
+| Order summary | collapsed · open (phones); sticky (≥ 900 px) | thumbnails, blue prices, currency select, coupon placeholder, savings box, rate note |
+| Submit button | rest · hover · processing (spinner) · disabled | 52 px, ink, label + total |
+| Confirmation | — | check badge, focused heading, details list, "Continue shopping" |
+| Receipt printer (vendored, MIT) | printing · ready to tear · torn ("Print another") | Kokonut UI; stays light (`dark:` variants need an explicit `.dark`) |
 
 ### 5.2 Admin (suiss/ui)
 
@@ -190,7 +231,13 @@ Custom admin components: `LookCanvas` (image + subject box + hotspot overlay edi
 | Situation | Copy |
 |---|---|
 | Added to bag | "Added — AK 07 Tech Trench, M" |
-| Demo checkout | "Checkout is a demo — no payment was taken" |
+| Checkout errors | "Check the highlighted fields" (error toast) · inline: "Enter your full name", "Enter a valid email address", … |
+| Non-test card | "Test mode: only test cards are accepted" |
+| Upcoming payment | "Koko is under development" / "Choose another option for now." |
+| Coupon | "Coupons are under development" / "Codes cannot be applied yet." |
+| Paying | "Processing test payment…" (card) or "Placing your order…" → "Order confirmed" / "Order AUR-XXXX-XXXX" |
+| Confirmation | "Thank you, {first name}. Your order is confirmed." |
+| Rate note | "Prices are set in USD and shown in LKR at the daily rate of 27 Dec 2026." |
 | Empty bag | "Your bag is empty. Hover a hotspot and tap a size to add." |
 | Missing size | "Select a size" (red, replaces "Size guide") |
 | Search counter | "12 PIECES ACROSS 5 LOOKS" · `3 PIECES MATCHING "BOOT"` |
@@ -205,6 +252,9 @@ Custom admin components: `LookCanvas` (image + subject box + hotspot overlay edi
 - Visible `:focus-visible` rings (2 px ink, 2 px offset) on all controls.
 - Status never relies on colour alone ("Added ✓", "Select a size" text accompany colour).
 - Decorative wordmark, grain and collab mark are `aria-hidden`.
+- Checkout: native radios inside the option cards (arrow keys work), a label on every
+  field, errors linked with `aria-describedby`, focus moved to the first invalid field on
+  submit and to the confirmation heading after an order.
 - Admin: suiss/ui components provide accessible primitives (Base UI); every form field
   has a `<Label>`.
 
@@ -212,7 +262,7 @@ Custom admin components: `LookCanvas` (image + subject box + hotspot overlay edi
 
 | Surface | Screens / overlays |
 |---|---|
-| Storefront | Loader · Stage (5 looks) · Quick view · Bag · Search · Index · Lens · Fullscreen mode |
+| Storefront | Loader · Stage (5 looks) · Quick view · Bag · Search · Index · Lens · Fullscreen mode · Checkout · Order confirmation · Empty-bag checkout |
 | Admin | Login · Not authorised · Dashboard · Looks list · Look editor (details, canvas, products) · Product dialog · Currencies · Settings |
 
 ## 10. User flows
@@ -224,6 +274,9 @@ See [PRD §11](PRD.md#11-user-workflows) for the visitor and admin flow diagrams
 - Storefront: a React shell (`Lookbook.tsx`) renders static chrome; a typed imperative
   engine (`src/lib/lookbook/*`) owns choreography ([ADR-0003](ADR/0003-imperative-lookbook-engine.md)).
   Pure logic (layout, money, bag, search, tag placement) is isolated and unit-tested.
+- Checkout: `src/components/checkout/` composes small field primitives
+  (`checkout-fields.tsx`) on pure rules in `src/lib/checkout/` (cards, totals, validation,
+  payment methods). Toasts always go through `src/lib/notify.ts`.
 - Admin: route-level pages compose suiss/ui primitives and a small set of domain
   components; data access goes through one typed API client.
 
