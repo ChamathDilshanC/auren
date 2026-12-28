@@ -217,6 +217,7 @@ Full column definitions, constraints, functions and policies:
 
 | Method | Path | Auth |
 |---|---|---|
+| GET | `/` (HTML documentation page) | public |
 | GET | `/health` | public |
 | GET | `/v1/catalog` | public |
 | GET | `/v1/admin/me` | admin |
@@ -230,7 +231,10 @@ Full column definitions, constraints, functions and policies:
 | POST | `/v1/admin/uploads` | admin |
 
 The full contract, with error codes and models, is in [API_SPEC.md](API_SPEC.md).
-FastAPI also serves OpenAPI at `/docs` (disabled when `APP_ENV=production`).
+`GET /` serves a static documentation page of the public contract in every environment.
+It is excluded from OpenAPI, protected by a hash-based CSP, and never lists admin routes
+or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
+`APP_ENV=production`).
 
 ## 8. Authentication and authorisation — Implemented · Verified
 
@@ -281,7 +285,8 @@ FastAPI also serves OpenAPI at `/docs` (disabled when `APP_ENV=production`).
 
 Structured `logging` (key/value) in the API with request method, path, status and
 duration; no headers, tokens or bodies logged. The same middleware adds
-`X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Storefront logs catalog fetch failures
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`
+and `Content-Security-Policy: frame-ancestors 'none'` to every response. Storefront logs catalog fetch failures
 server-side. Metrics/tracing are out of MVP scope.
 
 ## 13. Testing architecture — Implemented · Verified
@@ -296,18 +301,58 @@ server-side. Metrics/tracing are out of MVP scope.
 
 See [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## 14. Deployment topology — Proposed / Open Question
+## 14. Deployment topology — Implemented
 
 ```mermaid
 flowchart LR
-  V1[Vercel · storefront] --> R[Container host · API]
-  V2[Vercel · admin] --> R
-  R --> SB[Supabase Cloud]
-  V2 --> SB
+  shopper([Shopper browser])
+  admin([Admin browser])
+  subgraph Vercel["Vercel · bom1"]
+    SF[auren.chamathdilshan.com<br/>storefront]
+    AD[admin.auren.chamathdilshan.com<br/>admin]
+    API[api.auren.chamathdilshan.com<br/>API + docs page]
+  end
+  subgraph Supabase["Supabase Cloud · ap-south-1"]
+    AUTH[Auth]
+    DB[(Postgres)]
+    ST[(Storage)]
+  end
+
+  shopper --> SF
+  SF -->|server-side GET /v1/catalog| API
+  admin --> AD
+  AD -->|browser · CORS + CSP| API
+  AD -->|browser · CSP| AUTH
+  API -->|service role| DB
+  API -->|service role| ST
 ```
 
-Hosting is not decided (PRD OQ-3). No deployment configuration exists yet. The local
-runbook and production requirements are in [DEPLOYMENT.md](DEPLOYMENT.md).
+Hosting decision: [ADR-0005](ADR/0005-vercel-and-supabase-hosting.md). The runbook,
+variables and post-deploy checks are in [DEPLOYMENT.md](DEPLOYMENT.md#production-implemented-2026-12-28).
+
+**Browser security boundary — Implemented · Verified (headers on the live domains, 2026-12-28)**
+
+| Header | Storefront | Admin | API |
+|---|---|---|---|
+| `Content-Security-Policy` | `default-src 'self'`; `connect-src 'self'`; `img-src` adds `https:`; `frame-ancestors 'none'` (production builds) | As the storefront, but `connect-src` adds the API and Supabase origins (production builds) | Docs page: `default-src 'none'` plus SHA-256 hashes of its own inline script and style. Other responses: `frame-ancestors 'none'` |
+| `X-Frame-Options` | `DENY` (production builds) | `DENY` (production builds) | `DENY` |
+| `X-Content-Type-Options` | `nosniff` | `nosniff` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | `strict-origin-when-cross-origin` | `no-referrer` |
+| `Permissions-Policy` | camera, microphone, geolocation, topics off | Same | Same (docs page) |
+| `Cross-Origin-Opener-Policy` | `same-origin` | `same-origin` | `same-origin` (docs page) |
+| `X-Robots-Tag` | — | `noindex, nofollow` | — |
+| `Strict-Transport-Security` | From Vercel | From Vercel | From Vercel |
+
+The Next.js apps allow `'unsafe-inline'` scripts and styles. Partial Prerendering serves
+static shells whose inline bootstrap cannot carry per-request nonces; this follows the
+Next.js 16 CSP guide, section "Without Nonces". `eval` is never allowed.
+
+Cross-origin access is limited at three layers:
+
+- the API's CORS allowlist (only the storefront and admin origins; production refuses
+  `*` and `http://` origins);
+- each app's `connect-src`;
+- Supabase Auth's redirect allowlist (admin origin only).
 
 ## 15. Scalability and reliability
 
@@ -335,3 +380,4 @@ See [PRD §16](PRD.md#16-risks).
 - [ADR-0002 — API as the single writer](ADR/0002-api-as-the-single-writer.md)
 - [ADR-0003 — Imperative lookbook engine inside a React shell](ADR/0003-imperative-lookbook-engine.md)
 - [ADR-0004 — suiss/ui (Base UI) for the admin panel](ADR/0004-suiss-ui-for-admin.md)
+- [ADR-0005 — Vercel and Supabase Cloud hosting on custom domains](ADR/0005-vercel-and-supabase-hosting.md)

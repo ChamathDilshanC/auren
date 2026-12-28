@@ -45,6 +45,7 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 | [0002](ADR/0002-api-as-the-single-writer.md) | API as the single writer |
 | [0003](ADR/0003-imperative-lookbook-engine.md) | Imperative lookbook engine inside a React shell |
 | [0004](ADR/0004-suiss-ui-for-admin.md) | suiss/ui (Base UI) for the admin panel |
+| [0005](ADR/0005-vercel-and-supabase-hosting.md) | Vercel and Supabase Cloud hosting on custom domains |
 
 ## Module documentation
 

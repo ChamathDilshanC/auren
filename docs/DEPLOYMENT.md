@@ -1,8 +1,8 @@
 # Deployment and local environment
 
-This document explains how to run the whole AUREN platform locally, and what a production
-deployment needs. **Nothing has been deployed yet.** The hosting targets are an
-**Open Question**, and the production section is **Proposed**.
+This document explains how to run the whole AUREN platform locally, and how production is
+hosted. Production runs on Vercel and Supabase Cloud under the `auren.chamathdilshan.com`
+domains since 2026-12-28 ([ADR-0005](ADR/0005-vercel-and-supabase-hosting.md)).
 
 ## Local environment (Implemented · Verified 2026-12-25)
 
@@ -79,25 +79,106 @@ revalidation).
 deletes local admin accounts too, so re-run step 3 afterwards. `supabase stop` stops the
 stack.
 
-## Production (Proposed)
+## Production (Implemented 2026-12-28)
 
-| Component | Requirement |
-|---|---|
-| Database | A hosted Supabase project. Apply the migrations with `supabase link` + `supabase db push` after review; never edit an applied migration |
-| Auth | Keep sign-up disabled. Set `site_url` and the redirect URLs to the admin's origin. Prefer asymmetric JWT signing keys. Create admins with `scripts/create-admin-user.mjs` |
-| API | Any container or Python host with `APP_ENV=production` (disables `/docs` and refuses `DATA_BACKEND=memory`), `DATA_BACKEND=supabase`, the service-role key from the host's secret store, and `CORS_ORIGINS` set to exactly the storefront and admin origins. Serve it over HTTPS |
-| Storefront | A Node host for Next.js with `API_URL` (server-only) pointing at the API |
-| Admin | A Node ≥ 22 host for Next.js with the four public `NEXT_PUBLIC_*` variables. Never give it a secret key |
+### Hosts and domains
 
-Before a first deployment:
+| Component | Host | Public URL |
+|---|---|---|
+| Storefront | Vercel project `auren-storefront` | <https://auren.chamathdilshan.com> |
+| Admin | Vercel project `auren-admin` | <https://admin.auren.chamathdilshan.com> |
+| API and its documentation page | Vercel project `auren-api` (Python runtime, FastAPI preset) | <https://api.auren.chamathdilshan.com> |
+| Database, Auth, Storage | Supabase Cloud project `auren`, region `ap-south-1` | Not linked publicly |
+
+- All Vercel functions run in `bom1` (Mumbai), next to the database.
+- Each repository's `main` deploys to production. Pull requests get private preview
+  deployments (Vercel Authentication).
+- The custom domains are canonical. The projects' `*.vercel.app` aliases still answer;
+  redirecting them to the custom domains is **Proposed**.
+- The GitHub repositories' website fields point at the same three URLs.
+
+### Environment variables
+
+Values live only in Vercel. This list gives names and the non-secret values.
+
+| Project | Variable | Value or rule |
+|---|---|---|
+| API | `APP_ENV` | `production` (exactly; disables `/docs` and `/openapi.json`) |
+| API | `DATA_BACKEND` | `supabase` (production refuses `memory`) |
+| API | `SUPABASE_URL` | The Supabase project URL |
+| API | `SUPABASE_SERVICE_ROLE_KEY` | The project's **secret** key (`sb_secret_…`), stored as a Secret. Never the publishable key |
+| API | `SUPABASE_JWT_SECRET` | Optional; unused, because the project signs tokens with ES256 keys (JWKS) |
+| API | `CORS_ORIGINS` | `https://auren.chamathdilshan.com,https://admin.auren.chamathdilshan.com`. Production refuses `*` and `http://` entries |
+| API | `MAX_UPLOAD_BYTES` | `4194304`: Vercel rejects request bodies over 4.5 MB |
+| API | `STORAGE_BUCKET`, `JWT_AUDIENCE`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS` | As in `.env.example` |
+| Storefront | `API_URL` | `https://api.auren.chamathdilshan.com` (server-only) |
+| Admin | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL |
+| Admin | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The **publishable** key (public by design) |
+| Admin | `NEXT_PUBLIC_API_URL` | `https://api.auren.chamathdilshan.com` |
+| Admin | `NEXT_PUBLIC_STOREFRONT_URL` | `https://auren.chamathdilshan.com` |
+
+Store `NEXT_PUBLIC_*` variables as **Config**, not Secret. Vercel refuses to save a new
+value into a `NEXT_PUBLIC_*` Secret, and a Secret cannot be switched to Config; the
+variable has to be deleted and added again.
+
+### Supabase Auth
+
+- **Site URL:** `https://admin.auren.chamathdilshan.com`.
+- **Redirect URLs:** `https://admin.auren.chamathdilshan.com/**` only.
+- Sign-up is disabled.
+- Tokens are signed with asymmetric (ES256) keys, which the API verifies through JWKS.
+- Admins are created with `scripts/create-admin-user.mjs`.
+
+### Who may talk to whom
+
+| Control | Allows | Where it is set |
+|---|---|---|
+| API CORS | Browser calls from the storefront and admin origins only | `CORS_ORIGINS` (API) |
+| Admin CSP `connect-src` | The admin itself, the API and Supabase | Built from `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SUPABASE_URL` at build time |
+| Storefront CSP `connect-src` | The storefront itself; the catalog is fetched on the server | `apps/storefront/src/lib/security-headers.ts` |
+| Auth redirects | The admin origin | Supabase Auth URL configuration |
+| Framing | Nobody: every app and every API response refuses it | Each module's security headers |
+| HTTPS | Enforced; Vercel sends `Strict-Transport-Security: max-age=63072000` | Vercel |
+
+The full header list is in each module's README and in
+[ARCHITECTURE.md §14](ARCHITECTURE.md#14-deployment-topology--implemented).
+
+### When a redeploy is needed
+
+Saving a variable in Vercel changes nothing until the project redeploys. Open the
+project's Deployments page and redeploy the current production deployment; Vercel may
+ask the account owner to verify with a passkey. Alternatively, merge a change to `main`.
+
+- **Admin:** after any `NEXT_PUBLIC_*` change. The values and the CSP's allowed origins
+  are fixed at build time.
+- **API:** after any change. Settings are read when an instance starts.
+- **Storefront:** after changing `API_URL`.
+
+### Checks after a deployment
+
+```bash
+curl -s https://api.auren.chamathdilshan.com/health          # {"status":"ok",…,"backend":"supabase"}
+curl -sI https://auren.chamathdilshan.com/ | grep -i content-security-policy
+curl -s -o /dev/null -D - -X OPTIONS https://api.auren.chamathdilshan.com/v1/catalog \
+  -H "Origin: https://admin.auren.chamathdilshan.com" -H "Access-Control-Request-Method: GET"
+  # expect 200 and Access-Control-Allow-Origin: https://admin.auren.chamathdilshan.com
+```
+
+Then sign in to the admin, make a small edit, and confirm it reaches the storefront
+within about a minute.
+
+### Release checklist
+
+Before a release:
+
 - run every module's quality gates;
-- check the Supabase security advisors on the linked project;
-- confirm the `look-images` bucket limits;
-- verify sign-in, a non-admin rejection (403) and an edit-to-storefront round trip
-  against the deployed URLs.
+- check the Supabase security advisors;
+- review the `look-images` bucket limits;
+- apply any new migration with `supabase link` and `supabase db push`, after review. Never
+  edit an applied migration.
 
-Record the hosting decision in an ADR.
-
-**Open Questions:** hosting providers for the API and the two Next.js apps; the domain
-names; whether a CDN fronts `GET /v1/catalog` (it already sends
-`Cache-Control: public, max-age=15, s-maxage=30`).
+**Open Questions:**
+- redirecting the `*.vercel.app` aliases to the custom domains;
+- whether a CDN fronts `GET /v1/catalog` (it already sends
+  `Cache-Control: public, max-age=15, s-maxage=30`);
+- lowering the admin's client-side upload limit (10 MB) to the API's 4 MB on Vercel.

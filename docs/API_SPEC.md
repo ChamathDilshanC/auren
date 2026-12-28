@@ -4,7 +4,9 @@ The AUREN API (`services/api`, repository `auren-api`) is a FastAPI service. It 
 only component that writes catalog data and the only holder of the Supabase service-role
 key ([ADR-0002](ADR/0002-api-as-the-single-writer.md)). This document is the contract
 between the API, the storefront and the admin. The schemas live in
-`services/api/app/schemas/catalog.py`. In development, FastAPI also serves an
+`services/api/app/schemas/catalog.py`. The API serves a human-readable reference of the
+public endpoints at `/` in every environment
+(<https://api.auren.chamathdilshan.com>). In development, FastAPI also serves an
 interactive OpenAPI UI at `/docs`; it is disabled when `APP_ENV=production`.
 
 Status: **Implemented · Verified**. The checks were the API test suite (pytest), a smoke
@@ -15,14 +17,15 @@ stack on 2026-12-25.
 
 | Topic | Rule |
 |---|---|
-| Base URL | `http://localhost:8000` locally (`PUBLIC_BASE_URL`) |
+| Base URL | `https://api.auren.chamathdilshan.com` in production; `http://localhost:8000` locally |
 | Format | JSON, `snake_case` keys mirroring the database columns |
 | Request bodies | Unknown fields are rejected (`extra="forbid"`); strings are trimmed |
 | Partial updates | `PATCH` and `PUT /currencies/{code}` change only the fields sent |
 | Money | USD, ≥ 0 and ≤ 1,000,000, rounded half-up to 2 decimals |
 | Fractions | Hotspots and subject-box bounds are fractions (0–1) of the look image |
 | IDs | Looks and products use UUIDs; currencies use ISO-style 3-letter codes |
-| CORS | Explicit allowlist from `CORS_ORIGINS` (storefront and admin origins) |
+| CORS | Explicit allowlist from `CORS_ORIGINS`: the storefront and admin origins. With `APP_ENV=production` every entry must be an `https://` origin; `*` or `http://` stops startup |
+| Security headers | Every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` |
 | Caching | `GET /v1/catalog`: `Cache-Control: public, max-age=15, s-maxage=30`. Admin responses: `no-store` |
 
 ## Errors
@@ -66,6 +69,16 @@ Admin endpoints require `Authorization: Bearer <Supabase access token>`. The API
 The public endpoints need no token.
 
 ## Public endpoints
+
+### `GET /` (documentation page)
+
+HTML reference for the public endpoints, models and errors; `HEAD` is also accepted. It
+is not part of the OpenAPI document and never lists admin routes or configuration.
+
+- **CSP:** `default-src 'none'`. Only the page's own inline script and style are allowed,
+  identified by their SHA-256 hashes, which are computed at startup. It may request its
+  own origin only (the live status pill and the "Send request" buttons).
+- **Other headers:** `X-Frame-Options: DENY`, `Cache-Control: public, max-age=300`.
 
 ### `GET /health`
 
