@@ -51,9 +51,21 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   button for existing looks.
 - Admin: the product dialog has a hotspot picker. Click, drag or use the arrow keys on the
   look, and a dashed blue frame shows the part the quick view crops.
+- Admin: sizes are click-to-toggle boxes (XS to XXL) for a look's size range and a
+  product's sizes, replacing the typed text. At least one size is required.
+- Admin: a new product gets a suggested code: the look's existing code, or the
+  collaboration initials with the next number after the store's highest. Its sizes start
+  from the look's size range.
+- On-demand storefront refresh (ADR-0007): after every successful admin change the API
+  calls the storefront's new `POST /api/revalidate`, so the change shows on the next page
+  load. New variables: `STOREFRONT_REVALIDATE_URL`, `STOREFRONT_REVALIDATE_SECRET` and
+  `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` (API), `REVALIDATE_SECRET` (storefront).
 
 ### Fixed
 
+- A newly published look or other admin edit could stay missing from the storefront: the
+  first visitor after a change was served the old cached page, and a CDN could keep the
+  old catalog as well. Changes now refresh the cache at once.
 - A new look kept the default subject box (0.2 / 0.04 → 0.8 / 0.96) whatever the image.
   With a tightly framed cut-out this cut through the model in the editor and sank the
   feet below the storefront's floor shadow. The box now comes from the image.
@@ -78,6 +90,9 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Changed
 
+- `GET /v1/catalog` sends `Cache-Control: public, max-age=0, must-revalidate` (was
+  `max-age=15, s-maxage=30`). The storefront's time-based fallback is 15 s, with a 5 minute
+  limit (was 30 s and 1 hour).
 - Requirement and architecture statuses now reflect the implemented and verified platform.
 - The admin's Supabase key variable is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (was
   documented as `…_ANON_KEY`).

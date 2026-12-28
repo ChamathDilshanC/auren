@@ -24,6 +24,7 @@ flowchart LR
 
   shopper -->|HTML| SF
   SF -->|GET /v1/catalog| API
+  API -->|POST /api/revalidate<br/>after admin changes| SF
   shopper -->|img| IMG
   shopper -->|img| ST
   admin --> AD
@@ -47,7 +48,7 @@ dependencies:
 
 | Container | Responsibility | Holds secrets? |
 |---|---|---|
-| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell and the demo checkout with the catalog; client engine runs all interactions; bag and currency kept in `localStorage`; the checkout sends nothing anywhere | No (only the public API URL) |
+| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell and the demo checkout with the catalog; client engine runs all interactions; bag and currency kept in `localStorage`; the checkout sends nothing anywhere | Only `REVALIDATE_SECRET`, which can do nothing but refresh the cached catalog |
 | **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor; calls the API with the user's access token | No (publishable key only) |
 | **API** (`auren-api`) | Public catalog (with live daily exchange rates), admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
 | **Supabase Postgres** | Catalog data, constraints, RLS | — |
@@ -127,7 +128,7 @@ sequenceDiagram
   participant API
   participant DB as Postgres
   B->>SF: GET /
-  SF->>API: GET /v1/catalog (revalidate 30 s)
+  SF->>API: GET /v1/catalog (cached under the catalog tag)
   API->>DB: select published looks + products, active currencies, settings
   DB-->>API: rows
   API-->>SF: Catalog JSON
@@ -180,8 +181,14 @@ sequenceDiagram
   API->>API: verify signature (JWKS or HS256), aud, exp, app_metadata.role == admin
   API->>DB: PATCH via PostgREST (service role)
   DB-->>API: updated row
+  API->>SF: POST /api/revalidate · Bearer shared secret (≤ 3 s)
+  SF-->>API: 200 (catalog tag expired)
   API-->>A: 200 product
 ```
+
+The refresh call runs after every 2xx admin `POST`, `PUT`, `PATCH` or `DELETE` except
+uploads, and never fails the write (see section 9 and
+[ADR-0007](ADR/0007-on-demand-storefront-refresh.md)).
 
 ### 5.3 Image upload — Implemented · Verified
 
@@ -292,11 +299,19 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
 
 ## 9. Caching strategy — Implemented · Verified
 
-- The storefront's catalog function is a `'use cache'` entry with
-  `cacheLife({ stale: 300, revalidate: 30, expire: 3600 })`, so admin changes appear
-  within about 30 s.
-- The API sends `Cache-Control: public, max-age=15, s-maxage=30` on `GET /v1/catalog` and
-  `no-store` on every admin response.
+- **On demand.** The storefront's catalog function is a `'use cache'` entry tagged
+  `catalog`. After every successful admin change the API calls the storefront's
+  `POST /api/revalidate` with a shared secret, which runs
+  `revalidateTag("catalog", { expire: 0 })`. The next page load fetches the current
+  catalog; later ones are cache hits. Verified locally with a production build: an edit
+  showed on the very next request.
+- **Fallback.** `cacheLife({ stale: 300, revalidate: 15, expire: 300 })`: refreshed in the
+  background after 15 s, never older than 5 minutes. 300 s is the shortest expiry that
+  keeps the page prerendered.
+- **Headers.** The API sends `Cache-Control: public, max-age=0, must-revalidate` on
+  `GET /v1/catalog`, so no CDN keeps a copy from before a change, and `no-store` on every
+  admin response.
+- Rationale: [ADR-0007](ADR/0007-on-demand-storefront-refresh.md).
 - Images are served by their host/CDN with their own cache headers; the storefront
   preloads all look images before the intro.
 - The API caches nothing from the database (the catalog is small; Postgres + PostgREST
@@ -307,8 +322,8 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
 
 | Module | Variables (placeholders in `.env.example`) | Secret? |
 |---|---|---|
-| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `JWT_AUDIENCE`, `STORAGE_BUCKET`, `PUBLIC_BASE_URL`, `MAX_UPLOAD_BYTES`, `CORS_ORIGINS`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS`, `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS` (all optional) | service role key, JWT secret |
-| Storefront | `API_URL` | No |
+| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `JWT_AUDIENCE`, `STORAGE_BUCKET`, `PUBLIC_BASE_URL`, `MAX_UPLOAD_BYTES`, `CORS_ORIGINS`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS`, `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS`, `STOREFRONT_REVALIDATE_URL`, `STOREFRONT_REVALIDATE_SECRET`, `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` (all optional) | service role key, JWT secret, storefront refresh secret |
+| Storefront | `API_URL`, `REVALIDATE_SECRET` (optional) | `REVALIDATE_SECRET` (same value as the API's `STOREFRONT_REVALIDATE_SECRET`) |
 | Admin | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STOREFRONT_URL` | No (public by design) |
 
 ## 11. Error handling, retries and idempotency — Implemented · Verified
@@ -416,6 +431,7 @@ images, handled by preloading, GPU-friendly transforms and blur only during tran
 | Flat snake_case JSON | Mirrors DB columns, less mapping code | TS types use snake_case |
 | Float money in JSON | Simple client math | Must round at boundaries |
 | Free daily exchange-rate feed, applied by the API | No key, no browser request, LKR covered | Daily (not real-time) rates; the cache lives in each serverless instance |
+| API calls the storefront to refresh after admin changes | Edits show on the next page load while pages stay cached | One shared secret pair; each admin write waits for the refresh call (≤ 3 s) |
 | Demo checkout without an order backend | Full UI flow with no payment or personal-data handling | Orders are not stored; payments beyond test cards, cash and pickup are listed as under development |
 
 ## 17. Risks
@@ -430,3 +446,4 @@ See [PRD §16](PRD.md#16-risks).
 - [ADR-0004 — suiss/ui (Base UI) for the admin panel](ADR/0004-suiss-ui-for-admin.md)
 - [ADR-0005 — Vercel and Supabase Cloud hosting on custom domains](ADR/0005-vercel-and-supabase-hosting.md)
 - [ADR-0006 — Live exchange rates from a free, keyless daily feed](ADR/0006-live-exchange-rates.md)
+- [ADR-0007 — On-demand storefront refresh after admin changes](ADR/0007-on-demand-storefront-refresh.md)

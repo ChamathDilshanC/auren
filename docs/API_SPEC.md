@@ -26,7 +26,8 @@ stack on 2026-12-25.
 | IDs | Looks and products use UUIDs; currencies use ISO-style 3-letter codes |
 | CORS | Explicit allowlist from `CORS_ORIGINS`: the storefront and admin origins. With `APP_ENV=production` every entry must be an `https://` origin; `*` or `http://` stops startup |
 | Security headers | Every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` |
-| Caching | `GET /v1/catalog`: `Cache-Control: public, max-age=15, s-maxage=30`. Admin responses: `no-store` |
+| Caching | `GET /v1/catalog`: `Cache-Control: public, max-age=0, must-revalidate` (no CDN copy). Admin responses: `no-store` |
+| Storefront refresh | After a 2xx `POST`, `PUT`, `PATCH` or `DELETE` under `/v1/admin/` (except `/v1/admin/uploads`), the API calls `POST STOREFRONT_REVALIDATE_URL` with `Authorization: Bearer STOREFRONT_REVALIDATE_SECRET`, waiting at most `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` (3 s). A failed call is logged and never changes the admin response ([ADR-0007](ADR/0007-on-demand-storefront-refresh.md)) |
 
 ## Errors
 
