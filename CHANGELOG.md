@@ -63,6 +63,8 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Fixed
 
+- Fullscreen on the storefront cut off the top of the model's head. It now leaves 5.5 % of
+  headroom (zoom 1.1× instead of 1.14×).
 - A newly published look or other admin edit could stay missing from the storefront: the
   first visitor after a change was served the old cached page, and a CDN could keep the
   old catalog as well. Changes now refresh the cache at once.
