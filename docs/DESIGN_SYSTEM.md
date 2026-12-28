@@ -98,8 +98,10 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 
 - Side padding `--pad: clamp(16px, 2.6vw, 38px)`; nav padding `24px var(--pad)`.
 - No outer margins: stage and figures are full-bleed; the page never scrolls.
-- Checkout: content max-width 1180 px with `--pad` sides; a sticky 64 px header; a
-  two-column grid from 900 px (summary 360 px, 400 px from 1100 px; gaps 48 / 80 px).
+- Checkout: the header and page share one centred column up to 1440 px wide, so wide
+  screens keep space on both sides. Side padding is `--pad`, or 48 px from 1280 px. A
+  sticky 64 px header. A two-column grid from 900 px: summary 360 / 400 / 440 px, gaps
+  48 / 80 / 96 px at 900 / 1100 / 1280 px.
   The document still never scrolls: the checkout scrolls inside its own fixed container.
 - Counter top `clamp(86px, 11.5vh, 120px)`; info bottom `clamp(26px, 4.2vh, 44px)`,
   width `clamp(210px, 18vw, 270px)`; total row `clamp(26px, 5vh, 54px)` below sub-lines.
@@ -204,7 +206,7 @@ and total rows.
 | Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; reveals card fields while selected |
 | Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | `aria-invalid` + `aria-describedby` |
 | Test-card notice | — | amber; "Use test card" fills 4242… |
-| Payment tile (upcoming) | rest · hover | dashed border, "Under development" pill, `aria-disabled`, toast on click |
+| Payment tile (upcoming) | rest · hover (icon darkens) | dashed border; 40 px round `--paper` badge with a kind icon (payment calendar for buy now, pay later; wallet for wallets), not provider logos; beside the name once the form is 600 px wide, above it below that; "Under development" pill; `aria-disabled`; toast on click |
 | Order summary | collapsed · open (phones); sticky (≥ 900 px) | thumbnails, blue prices, currency select, coupon placeholder, savings box, rate note |
 | Submit button | rest · hover · processing (spinner) · disabled | 52 px, ink, label + total |
 | Confirmation | — | check badge, focused heading, details list, "Continue shopping" |
