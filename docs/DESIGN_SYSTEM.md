@@ -100,9 +100,12 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 - No outer margins: stage and figures are full-bleed; the page never scrolls.
 - Checkout: the header and page share one centred column up to 1440 px wide, so wide
   screens keep space on both sides. Side padding is `--pad`, or 48 px from 1280 px. A
-  sticky 64 px header. A two-column grid from 900 px: summary 360 / 400 / 440 px, gaps
-  48 / 80 / 96 px at 900 / 1100 / 1280 px.
-  The document still never scrolls: the checkout scrolls inside its own fixed container.
+  sticky 56 px header. **From 1100 px the checkout fits one screen:** three columns
+  (delivery and contact · payment · summary 360 px, 380 px from 1280 px; gaps 32 / 40 px)
+  with the pay button in the summary. It needs no scrolling at 1366 × 657 and larger. From
+  900 px the summary (340 px) is a sticky sidebar holding the pay button; below 900 px a
+  fixed pay bar sits at the bottom. The document still never scrolls: the checkout scrolls
+  inside its own fixed container.
 - Counter top `clamp(86px, 11.5vh, 120px)`; info bottom `clamp(26px, 4.2vh, 44px)`,
   width `clamp(210px, 18vw, 270px)`; total row `clamp(26px, 5vh, 54px)` below sub-lines.
 - Admin: 4 px base grid, 240 px sidebar, content max-width 1200 px.
@@ -201,14 +204,14 @@ and total rows.
 
 | Component | States | Notes |
 |---|---|---|
-| Header | sticky, translucent white + blur | store name · "Secure checkout" (≥ 640 px) · "Test mode" pill |
-| Section | numbered (`01`–`03`) with hairline above | aside slot (for example "Nothing is charged") |
-| Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; reveals card fields while selected |
-| Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | `aria-invalid` + `aria-describedby` |
-| Test-card notice | — | amber; "Use test card" fills 4242… |
-| Payment tile (upcoming) | rest · hover (icon darkens) | dashed border; 40 px round `--paper` badge with a kind icon (payment calendar for buy now, pay later; wallet for wallets), not provider logos; beside the name once the form is 600 px wide, above it below that; "Under development" pill; `aria-disabled`; toast on click |
-| Order summary | collapsed · open (phones); sticky (≥ 900 px) | thumbnails, blue prices, currency select, coupon placeholder, savings box, rate note |
-| Submit button | rest · hover · processing (spinner) · disabled | 52 px, ink, label + total |
+| Header | sticky, translucent white + blur, 56 px | ← store name (back to the lookbook) · "Checkout" (`h1`) · "Test mode" pill |
+| Section | numbered (`01`–`03`), 15 px title, no rule | aside slot (for example "Nothing is charged") |
+| Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; radio, icon, title and aside on one row, description (or card-network logos) under it, clamped to two lines; two-up once its column is 340 px wide |
+| Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | 40 px tall; optional label-row action ("Use test card"); `aria-invalid` + `aria-describedby` |
+| Payment details panel | card · cash on delivery · pay at pickup | card: amber one-line test-card notice and number (detected network logo inside), expiry, code, name; cash and pickup: `--paper` line with the amount to pay |
+| Payment logos | — | official logos: card networks on the card option; Koko, Mintpay, Payzy, Apple Pay, Google Pay, PayPal in a 3 × 2 grid of 40 px dashed tiles under "More ways to pay · Under development" (`aria-disabled`, toast on click) |
+| Order summary | collapsed · open (phones); sticky (≥ 900 px) | 52 × 42 px thumbnails (list scrolls past two items), blue prices, currency select, coupon placeholder, savings box, rate note, pay button and note |
+| Pay button | rest · hover · processing (spinner) · disabled | 48 px, ink, label + total; outside the form, submits it through `form` |
 | Confirmation | — | check badge, focused heading, details list, "Continue shopping" |
 | Receipt printer (vendored, MIT) | printing · ready to tear · torn ("Print another") | Kokonut UI; stays light (`dark:` variants need an explicit `.dark`) |
 
@@ -239,7 +242,7 @@ Custom admin components: `LookCanvas` (image + subject box + hotspot overlay edi
 | Coupon | "Coupons are under development" / "Codes cannot be applied yet." |
 | Paying | "Processing test payment…" (card) or "Placing your order…" → "Order confirmed" / "Order AUR-XXXX-XXXX" |
 | Confirmation | "Thank you, {first name}. Your order is confirmed." |
-| Rate note | "Prices are set in USD and shown in LKR at the daily rate of 27 Dec 2026." |
+| Rate note | "Converted from USD at the 27 Dec 2026 rate." |
 | Empty bag | "Your bag is empty. Hover a hotspot and tap a size to add." |
 | Missing size | "Select a size" (red, replaces "Size guide") |
 | Search counter | "12 PIECES ACROSS 5 LOOKS" · `3 PIECES MATCHING "BOOT"` |

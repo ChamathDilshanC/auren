@@ -76,6 +76,10 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - The admin settings form sends only the fields that changed, so stores whose database
   does not have the new settings columns yet can still save their other settings.
 - The bag's Checkout button now opens `/checkout` instead of showing a demo message.
-- The checkout is wider on large screens: one centred 1440 px column (was 1180 px), with a
-  440 px order summary from 1280 px. The "More ways to pay" tiles show a payment-calendar
-  or wallet icon.
+- The checkout fits one screen on desktop (from 1100 px; no scrolling at 1366 × 657 and
+  larger): delivery and contact, payment, and the order summary with the pay button in
+  three columns within a centred 1440 px column. Tablets keep a sticky summary with the pay
+  button; phones get a fixed pay bar.
+- Payment options show official logos: Visa, Mastercard and Amex on the card option, and
+  Koko, Mintpay, Payzy, Apple Pay, Google Pay and PayPal under "More ways to pay · Under
+  development".
