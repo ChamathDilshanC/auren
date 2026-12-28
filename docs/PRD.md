@@ -109,7 +109,7 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-020 | Intro: ink loader with rising store-name letters and 000→100 counter, wipe-up, then the choreographed reveal of look 01 | P1 | Implemented · Verified |
 | FR-021 | Mouse parallax (lerp 0.06) on figures and the opposing wordmark | P2 | Implemented |
 | FR-022 | Responsive rules at ≤ 1100, ≤ 900 and ≤ 640 px; touch drag via pointer events; custom cursor hidden on coarse pointers | P0 | Implemented · Verified |
-| FR-023 | Catalog loaded from the API (`GET /v1/catalog`, revalidated ≤ 30 s); bundled seed snapshot used when the API is not configured or unreachable | P0 | Implemented · Verified |
+| FR-023 | Catalog loaded from the API (`GET /v1/catalog`) and cached; admin changes refresh it on demand, so they show on the next page load (15 s background refresh as the fallback); bundled seed snapshot used when the API is not configured or unreachable | P0 | Implemented · Verified (local end to end) |
 | FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Implemented |
 | FR-025 | Checkout page `/checkout` (demo, `noindex`): delivery (admin fee, free over threshold) or store pickup (free); contact and shipping address validated on submit, then live; first invalid field focused; order summary with thumbnails, currency switch, savings and the rate source. From 1100 px the whole checkout fits one screen (details, payment, summary with the pay button), roomy on tall screens and compact on short ones; sticky summary with the pay button from 900 px; below that a collapsible summary and a fixed pay bar | P0 | Implemented · Verified |
 | FR-026 | Payment methods: card in **test mode** (allowlisted test numbers only, "Use test card" fills one; Visa, Mastercard and Amex logos), cash on delivery, pay at pickup; Koko, Mintpay and Payzy (buy now, pay later) and Apple Pay, Google Pay and PayPal shown with their official logos as **under development**; coupon field is a placeholder | P0 | Implemented · Verified |
@@ -149,8 +149,8 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-030 | Email/password sign-in with Supabase Auth; session refreshed server-side; signed-out users redirected to `/login`; non-admin users see an "not authorised" state | P0 | Implemented · Verified |
 | FR-031 | Dashboard: counts (looks, published, products, average price) and quick links | P1 | Implemented · Verified |
 | FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Implemented · Verified |
-| FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box set automatically from each new image (transparent cut-out or plain studio background) and re-detectable with "Detect from image", drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
-| FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image (in the product dialog too, with the quick-view frame outlined), tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation. The product dialog uses the screen width (two columns from 768 px, three from 1280 px) so it needs no scrolling from 1280 × 720 | P0 | Implemented · Verified |
+| FR-033 | Look editor: collab names, season, slug, size range as click-to-toggle size boxes (XS to XXL, at least one), published flag, image by upload or URL (natural size detected), subject bounding box set automatically from each new image (transparent cut-out or plain studio background) and re-detectable with "Detect from image", drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
+| FR-034 | Product editor inside a look: code (suggested for a new product: the look's existing code, otherwise the collaboration initials and the next number after the store's highest, for example `AA 12`), title, USD price, hotspot placed by clicking/dragging on the image (in the product dialog too, with the quick-view frame outlined), tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes as click-to-toggle boxes (pre-set from the look's size range), published flag, ordering, delete with confirmation. The product dialog uses the screen width (two columns from 768 px, three from 1280 px) so it needs no scrolling from 1280 × 720 | P0 | Implemented · Verified |
 | FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order; the default currency is marked and stays active; with live rates on, each row shows the live rate the storefront uses | P1 | Implemented · Verified (live-rate and default additions: Vitest only, browser pending) |
 | FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion, default currency (active only), live-exchange-rates switch | P1 | Implemented · Verified (new fields: Vitest only, browser pending) |
 | FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Implemented · Verified |
@@ -167,6 +167,12 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 - **AC-034** Clicking on the image while a product is selected moves that product's
   hotspot to the clicked point (4-decimal fractions).
 - **AC-032** Unpublishing a look removes it from `GET /v1/catalog` immediately.
+- **AC-036** With the refresh configured, a change saved in the admin shows on the
+  storefront's next page load; without it, within the 15 s fallback. A failed refresh
+  never fails the save.
+- **AC-037** Clicking a size box turns that size on or off; saving with no size selected
+  shows "Choose at least one size". A new product in a look whose products carry
+  `AK 07` is suggested the same code.
 
 ## 10. API and data requirements
 

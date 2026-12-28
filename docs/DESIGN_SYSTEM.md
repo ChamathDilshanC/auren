@@ -222,20 +222,26 @@ On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`)
 
 ### 5.2 Admin (suiss/ui)
 
-Button, Input, Label, Textarea, Switch, Select/Native Select, Dialog, Alert Dialog,
-Card, Badge, Table, Tabs, Separator, Skeleton, Tooltip and Toast/Sonner-style
+Button, Input, Label, Textarea, Switch, Toggle Group, Select/Native Select, Dialog,
+Alert Dialog, Card, Badge, Table, Tabs, Separator, Skeleton, Tooltip and Toast/Sonner-style
 notifications — installed from the `@esuiss` registry into `components/ui/`.
 Custom admin components: `LookCanvas` (image + subject box + hotspot overlay editor),
 `HotspotPicker` (click, drag or arrow keys to place a hotspot; a dashed blue frame shows
 the part the quick view crops), `CropPreview` (same crop math as the storefront; `stacked`
-puts the quick view above the bag thumbnail), `SwatchEditor`, `PriceInput`. Image fields
-read the subject box from each new image (`detectSubjectBox`: transparent pixels, or a
-plain studio background) and say whether it was found.
+puts the quick view above the bag thumbnail), `SwatchEditor`, `PriceInput`, `SizeToggles`.
+Image fields read the subject box from each new image (`detectSubjectBox`: transparent
+pixels, or a plain studio background) and say whether it was found.
 
 Dialog widths: the product dialog is `min(76rem, 100% − 2rem)` wide and at most the screen
 high, with one column on phones, two from 768 px (fields · hotspot) and three from 1280 px
-(fields · descriptions · hotspot). It needs no scrolling from 1280 × 720. The "New look"
+(fields · swatches and descriptions · hotspot). It needs no scrolling from 1280 × 720. The "New look"
 dialog is `2xl` (42 rem). Confirmation dialogs keep the small suiss/ui default.
+
+`SizeToggles` shows one box per size (XS to XXL, plus any other size already stored).
+Click, or arrow keys and Space, turns a size on or off. **On** is an ink fill with light
+text; **off** is an outline. When no size is chosen, every box gets the error border and the
+field says "Choose at least one size". The look's size range and a product's sizes use the
+same control.
 
 ## 6. Forms and validation (admin)
 

@@ -70,8 +70,12 @@ Run from the parent checkout (`git clone --recurse-submodules …`).
    `API_URL=http://localhost:8000`, then run `pnpm install` and `pnpm dev`. Without
    `API_URL` it renders the bundled seed catalog.
 
-Edits in the admin appear on the storefront within about 30 seconds (catalog
-revalidation).
+Without the refresh settings, admin edits show on the storefront within the 15-second
+fallback (the first visit after that refreshes the page in the background). To see them on
+the next page load, as in production, set the same secret (at least 32 characters) as
+`REVALIDATE_SECRET` for the storefront and `STOREFRONT_REVALIDATE_SECRET` for the API,
+and `STOREFRONT_REVALIDATE_URL=http://localhost:3000/api/revalidate` for the API. Test
+with a production build (`pnpm build && pnpm start`).
 
 ### Reset
 
@@ -112,7 +116,11 @@ Values live only in Vercel. This list gives names and the non-secret values.
 | API | `MAX_UPLOAD_BYTES` | `4194304`: Vercel rejects request bodies over 4.5 MB |
 | API | `STORAGE_BUCKET`, `JWT_AUDIENCE`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS` | As in `.env.example` |
 | API | `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS` | Optional; defaults `true`, `3600`, `2.5`. Live exchange rates (ADR-0006). The feed needs no key. Operators can also switch live rates off in the admin settings |
+| API | `STOREFRONT_REVALIDATE_URL` | `https://auren.chamathdilshan.com/api/revalidate` (production requires `https://`) |
+| API | `STOREFRONT_REVALIDATE_SECRET` | A random secret of at least 32 characters (for example `openssl rand -hex 32`), stored as a Secret. Must equal the storefront's `REVALIDATE_SECRET`. Set it together with the URL, or neither |
+| API | `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` | Optional; default `3`, at most `10` |
 | Storefront | `API_URL` | `https://api.auren.chamathdilshan.com` (server-only) |
+| Storefront | `REVALIDATE_SECRET` | The same value as the API's `STOREFRONT_REVALIDATE_SECRET`, stored as a Secret. Unset → `POST /api/revalidate` answers 404 and edits show within the 15 s fallback |
 | Admin | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL |
 | Admin | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The **publishable** key (public by design) |
 | Admin | `NEXT_PUBLIC_API_URL` | `https://api.auren.chamathdilshan.com` |
@@ -137,6 +145,7 @@ variable has to be deleted and added again.
 | API CORS | Browser calls from the storefront and admin origins only | `CORS_ORIGINS` (API) |
 | Admin CSP `connect-src` | The admin itself, the API and Supabase | Built from `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SUPABASE_URL` at build time |
 | Storefront CSP `connect-src` | The storefront itself; the catalog is fetched on the server | `apps/storefront/src/lib/security-headers.ts` |
+| Storefront refresh | The API, holding the shared secret, may expire the storefront's cached catalog (nothing else) | `STOREFRONT_REVALIDATE_*` (API) and `REVALIDATE_SECRET` (storefront) |
 | Auth redirects | The admin origin | Supabase Auth URL configuration |
 | Framing | Nobody: every app and every API response refuses it | Each module's security headers |
 | HTTPS | Enforced; Vercel sends `Strict-Transport-Security: max-age=63072000` | Vercel |
@@ -165,8 +174,10 @@ curl -s -o /dev/null -D - -X OPTIONS https://api.auren.chamathdilshan.com/v1/cat
   # expect 200 and Access-Control-Allow-Origin: https://admin.auren.chamathdilshan.com
 ```
 
-Then sign in to the admin, make a small edit, and confirm it reaches the storefront
-within about a minute.
+Then sign in to the admin, make a small edit, and confirm it shows on the storefront's next
+page load. If it takes up to 15 seconds instead, the refresh is off or failing: check both
+secrets and `STOREFRONT_REVALIDATE_URL`, and look for `storefront revalidation` in the API
+logs. `GET /v1/catalog` should send `Cache-Control: public, max-age=0, must-revalidate`.
 
 ### Release checklist
 
@@ -187,6 +198,4 @@ defaults (USD, live rates on), and the admin cannot save the two new settings. A
 
 **Open Questions:**
 - redirecting the `*.vercel.app` aliases to the custom domains;
-- whether a CDN fronts `GET /v1/catalog` (it already sends
-  `Cache-Control: public, max-age=15, s-maxage=30`);
 - lowering the admin's client-side upload limit (10 MB) to the API's 4 MB on Vercel.
