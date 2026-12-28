@@ -111,6 +111,7 @@ Values live only in Vercel. This list gives names and the non-secret values.
 | API | `CORS_ORIGINS` | `https://auren.chamathdilshan.com,https://admin.auren.chamathdilshan.com`. Production refuses `*` and `http://` entries |
 | API | `MAX_UPLOAD_BYTES` | `4194304`: Vercel rejects request bodies over 4.5 MB |
 | API | `STORAGE_BUCKET`, `JWT_AUDIENCE`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS` | As in `.env.example` |
+| API | `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS` | Optional; defaults `true`, `3600`, `2.5`. Live exchange rates (ADR-0006). The feed needs no key. Operators can also switch live rates off in the admin settings |
 | Storefront | `API_URL` | `https://api.auren.chamathdilshan.com` (server-only) |
 | Admin | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL |
 | Admin | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The **publishable** key (public by design) |
@@ -176,6 +177,13 @@ Before a release:
 - review the `look-images` bucket limits;
 - apply any new migration with `supabase link` and `supabase db push`, after review. Never
   edit an applied migration.
+
+`20261228062412_lkr_default_currency_live_rates.sql` adds LKR and the
+`default_currency` and `live_exchange_rates` settings. It only adds rows and columns, so it
+is safe to apply after the code deploys. Until it is applied, the API serves its model
+defaults (USD, live rates on), and the admin cannot save the two new settings. After
+`supabase db push`, check that `GET /v1/catalog` returns `"default_currency": "LKR"` and an
+`exchange_rates` object.
 
 **Open Questions:**
 - redirecting the `*.vercel.app` aliases to the custom domains;

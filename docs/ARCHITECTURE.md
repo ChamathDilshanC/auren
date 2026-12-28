@@ -20,6 +20,7 @@ flowchart LR
     ST[(Storage<br/>look-images)]
   end
   IMG[(images.higgs.ai<br/>reference cut-outs)]
+  FX[(Exchange-rate feed<br/>jsDelivr · Cloudflare mirror)]
 
   shopper -->|HTML| SF
   SF -->|GET /v1/catalog| API
@@ -31,19 +32,24 @@ flowchart LR
   API -->|service role · PostgREST| DB
   API -->|service role · upload| ST
   API -->|JWKS / HS256 verify| AUTH
+  API -->|daily rates, cached 1 h| FX
 ```
 
 **System boundary:** the three AUREN applications plus one Supabase project. External
-dependencies: Google Fonts (via `next/font`, self-hosted at build time) and the image
-host for the reference cut-outs.
+dependencies:
+
+- Google Fonts, through `next/font` (self-hosted at build time);
+- the image host for the reference cut-outs;
+- the free exchange-rate feed, which only the API reads
+  ([ADR-0006](ADR/0006-live-exchange-rates.md)).
 
 ## 2. Containers and responsibilities — Implemented · Verified
 
 | Container | Responsibility | Holds secrets? |
 |---|---|---|
-| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell with the catalog; client engine runs all interactions; bag kept in `localStorage` | No (only the public API URL) |
+| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell and the demo checkout with the catalog; client engine runs all interactions; bag and currency kept in `localStorage`; the checkout sends nothing anywhere | No (only the public API URL) |
 | **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor; calls the API with the user's access token | No (publishable key only) |
-| **API** (`auren-api`) | Public catalog, admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
+| **API** (`auren-api`) | Public catalog (with live daily exchange rates), admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
 | **Supabase Postgres** | Catalog data, constraints, RLS | — |
 | **Supabase Auth** | Admin identities; `app_metadata.role = "admin"` marks admins | — |
 | **Supabase Storage** | Public `look-images` bucket for operator uploads | — |
@@ -57,12 +63,16 @@ auren (parent)
 ├── supabase/                      config.toml · migrations/ · seed.sql
 ├── apps/storefront  (submodule)   auren-storefront
 │   └── src/
-│       ├── app/                   layout.tsx · page.tsx · globals.css
+│       ├── app/                   layout.tsx (toaster) · page.tsx · checkout/page.tsx · globals.css
 │       ├── components/lookbook/   Lookbook.tsx (React shell) · lookbook.css
+│       ├── components/checkout/   Checkout · OrderSummary · OrderConfirmation · fields
+│       ├── components/ui/         vendored Kokonut UI receipt printer (MIT)
 │       └── lib/
 │           ├── catalog/           types · normalize · get-catalog ('use cache', API + seed fallback) · seed
-│           └── lookbook/          engine + feature modules (hotspots, panels, cursor, lens, …)
-│                                  pure modules: layout · money · bag · search · placement · crop
+│           ├── checkout/          pure rules: test cards · order totals · validation · payment methods
+│           ├── lookbook/          engine + feature modules (hotspots, panels, cursor, lens, …)
+│           │                      pure modules: layout · money · bag · search · placement · crop
+│           └── notify.ts          toasts (goey-toast)
 ├── apps/admin       (submodule)   auren-admin
 │   └── src/
 │       ├── proxy.ts               session refresh + optimistic route protection
@@ -77,7 +87,7 @@ auren (parent)
         ├── core/                  config (pydantic-settings) · security (JWT) · errors · logging
         ├── api/routes/            public.py (health, catalog) · admin.py
         ├── schemas/               Pydantic request/response models
-        ├── services/              catalog_service.py (business rules)
+        ├── services/              catalog_service.py (business rules) · fx_rates.py (live rates)
         ├── repositories/          base (Protocol) · memory · supabase (httpx/PostgREST)
         ├── storage/images.py      ImageStorage protocol · Supabase Storage · local (memory mode)
         └── data/seed_catalog.json seed source of truth
@@ -127,6 +137,34 @@ sequenceDiagram
 
 If `API_URL` is unset or the request fails, the storefront renders the bundled seed
 snapshot and logs the failure server-side (FR-023).
+
+### 5.1a Live exchange rates — Implemented · Verified (local)
+
+```mermaid
+sequenceDiagram
+  participant SF as Storefront (server)
+  participant API
+  participant FX as Rate feed (jsDelivr → Cloudflare mirror)
+  SF->>API: GET /v1/catalog
+  API->>API: settings.live_exchange_rates?
+  alt snapshot older than FX_RATES_TTL_SECONDS
+    API->>FX: GET usd.min.json (2.5 s timeout per host)
+    FX-->>API: {"date", "usd": {"lkr": …}}
+  end
+  API-->>SF: currencies with live rates where known + exchange_rates {source, as_of}
+```
+
+The rates are cached in the API process. On a failure the API serves the last good
+snapshot, or the stored rates, and retries after 5 minutes. Live rates are never written to
+the database. Rationale: [ADR-0006](ADR/0006-live-exchange-rates.md).
+
+### 5.1b Checkout (demo) — Implemented · Verified
+
+The bag drawer's **Checkout** asks the engine to navigate (`router.push("/checkout")`).
+`/checkout` is a server page that reads the same cached catalog. The client form reads the
+bag and currency from `localStorage` and computes totals from catalog prices. Confirming
+runs a simulated step, clears the bag and prints a receipt. No request leaves the browser,
+and card details (test numbers only) stay in component state.
 
 ### 5.2 Admin write — Implemented · Verified
 
@@ -201,12 +239,15 @@ erDiagram
     int sort_order
     bool is_active
   }
+  CURRENCIES ||--o{ STORE_SETTINGS : "default of"
   STORE_SETTINGS {
     bool id PK
     text store_name
     numeric free_shipping_threshold_usd
     numeric shipping_fee_usd
     text shipping_note
+    text default_currency FK
+    bool live_exchange_rates
   }
 ```
 
@@ -258,13 +299,15 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
   `no-store` on every admin response.
 - Images are served by their host/CDN with their own cache headers; the storefront
   preloads all look images before the intro.
-- No server-side cache in the API (catalog is small; Postgres + PostgREST suffice).
+- The API caches nothing from the database (the catalog is small; Postgres + PostgREST
+  suffice). Its one in-process cache is the exchange-rate snapshot (1 h, per serverless
+  instance; see 5.1a).
 
 ## 10. Configuration and secrets boundaries — Implemented
 
 | Module | Variables (placeholders in `.env.example`) | Secret? |
 |---|---|---|
-| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `JWT_AUDIENCE`, `STORAGE_BUCKET`, `PUBLIC_BASE_URL`, `MAX_UPLOAD_BYTES`, `CORS_ORIGINS`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS` | service role key, JWT secret |
+| API | `APP_ENV`, `DATA_BACKEND`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` (optional), `JWT_AUDIENCE`, `STORAGE_BUCKET`, `PUBLIC_BASE_URL`, `MAX_UPLOAD_BYTES`, `CORS_ORIGINS`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS`, `FX_RATES_ENABLED`, `FX_RATES_TTL_SECONDS`, `FX_RATES_TIMEOUT_SECONDS` (all optional) | service role key, JWT secret |
 | Storefront | `API_URL` | No |
 | Admin | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STOREFRONT_URL` | No (public by design) |
 
@@ -276,6 +319,9 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
 - Outbound PostgREST/Storage calls use a 10 s timeout (`HTTP_TIMEOUT_SECONDS`); failures
   (unreachable, timeout or unexpected response) map to 502 without leaking upstream bodies.
   503 means admin authentication is not configured.
+- The exchange-rate feed never fails a request. Each host has a 2.5 s timeout. A failure is
+  logged as one warning (host and error type only), and the catalog falls back to the last
+  snapshot or the stored rates.
 - The admin's API client times out after 20 s and shows every failure as a toast or an
   inline field error.
 - `PUT /currencies/{code}` and `PATCH` endpoints are idempotent; `POST` creates are not
@@ -293,8 +339,8 @@ server-side. Metrics/tracing are out of MVP scope.
 
 | Layer | Tooling |
 |---|---|
-| API unit/integration | pytest + FastAPI TestClient against the memory backend; JWT tests with generated HS256 and ES256 keys; storage tests with a fake |
-| Storefront logic | Vitest on pure modules (layout, money, bag, search, placement, crop, format, catalog normalisation) and DOM helpers |
+| API unit/integration | pytest + FastAPI TestClient against the memory backend; JWT tests with generated HS256 and ES256 keys; storage tests with a fake; exchange-rate tests with a mock transport and a fake clock |
+| Storefront logic | Vitest on pure modules (layout, money, bag, search, placement, crop, format, catalog normalisation, checkout cards/order/validation/payment methods) and DOM helpers |
 | Admin logic | Vitest on validation, the API client, auth routing, geometry and helpers |
 | UI | Manual browser verification (desktop + phone) via Claude in Chrome; Playwright e2e is **Proposed** |
 | Database | The local Supabase stack applies migrations + seed (`supabase start` / `supabase db reset`); exercised through the API's Supabase backend |
@@ -369,6 +415,8 @@ images, handled by preloading, GPU-friendly transforms and blur only during tran
 | Imperative animation engine | Exact choreography, 60 fps-friendly | Less idiomatic React; needs careful cleanup |
 | Flat snake_case JSON | Mirrors DB columns, less mapping code | TS types use snake_case |
 | Float money in JSON | Simple client math | Must round at boundaries |
+| Free daily exchange-rate feed, applied by the API | No key, no browser request, LKR covered | Daily (not real-time) rates; the cache lives in each serverless instance |
+| Demo checkout without an order backend | Full UI flow with no payment or personal-data handling | Orders are not stored; payments beyond test cards, cash and pickup are listed as under development |
 
 ## 17. Risks
 
@@ -381,3 +429,4 @@ See [PRD §16](PRD.md#16-risks).
 - [ADR-0003 — Imperative lookbook engine inside a React shell](ADR/0003-imperative-lookbook-engine.md)
 - [ADR-0004 — suiss/ui (Base UI) for the admin panel](ADR/0004-suiss-ui-for-admin.md)
 - [ADR-0005 — Vercel and Supabase Cloud hosting on custom domains](ADR/0005-vercel-and-supabase-hosting.md)
+- [ADR-0006 — Live exchange rates from a free, keyless daily feed](ADR/0006-live-exchange-rates.md)

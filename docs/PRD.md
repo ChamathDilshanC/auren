@@ -5,7 +5,7 @@
 | Product | AUREN interactive lookbook store + admin panel |
 | Maintainer | [@ChamathDilshanC](https://github.com/ChamathDilshanC) |
 | Document status | Living document — statuses updated with each merged task |
-| Last reviewed | 2026-12-25 |
+| Last reviewed | 2026-12-28 |
 
 Status legend: **Implemented** · **Verified** · **Proposed** · **Assumption** · **Open Question**
 (see [docs/README.md](README.md#evidence-legend)).
@@ -18,7 +18,8 @@ interactive techwear lookbook**. Each slide is one invented collaboration "look"
 seamless studio floor, a giant pale wordmark behind them, and frosted, shoppable
 hotspot tags pointing at each garment. Visitors browse looks with a masked wipe
 transition, pick sizes straight from hover tags, open a quick-view drawer, build a
-bag, search the archive and switch currencies.
+bag, search the archive, switch currencies (LKR by default, at live daily rates) and go
+through a demo checkout that ends with a printed receipt.
 
 An **admin panel** gives the store operator full control of what the storefront
 shows: looks, their order and publication, cut-out images, the subject bounding box
@@ -57,11 +58,10 @@ publish a new collaboration in minutes without touching code.
 
 **Non-goals (current phase)**
 
-- Real payment, checkout, order management or invoicing — checkout is a **demo** that
-  only shows a toast.
+- Real payment, order management or invoicing. The checkout (FR-025–FR-028) is a
+  **demo**: it takes test cards only, stores no order and charges nothing.
 - Customer accounts — "Account" in the nav is a placeholder link.
 - Inventory/stock tracking, discounts, taxes, shipping carriers.
-- Live FX rates — currency rates are operator-maintained.
 - Internationalised copy (documentation and UI are English).
 - A Brand Book (opt-in only, [AGENTS.md §25](../AGENTS.md#25-brand-book--explicit-opt-in-only)).
 
@@ -98,12 +98,12 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-009 | Hint row with "Drag to browse", five dot buttons, "Hold to zoom" | P1 | Implemented · Verified |
 | FR-010 | Hotspots: pinging dot, leg, frosted tag (name, blue price, caret); hover reveals S/M/L/XL chips; chip adds to bag; tag click opens quick view; staged in/out animations; tags flip/shift to stay on screen | P0 | Implemented · Verified |
 | FR-011 | Quick-view drawer: close-up crop with zoom-in and slow pan, code line, name, price, description, colour swatches (flash on change), size grid, add button (shake + "Select a size" without size; blue sweep + "Added ✓" with size), accordion (Composition, Fit & care, Shipping) | P0 | Implemented · Verified |
-| FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; toast "Added — <name>, <size>" for 2.2 s | P0 | Implemented · Verified |
-| FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, demo "Checkout →"; bag persists in `localStorage` | P0 | Implemented · Verified |
+| FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; success toast "Added — <name>, <size>" for 2.2 s (goey-toast, bottom centre, clear of the hint row) | P0 | Implemented · Verified |
+| FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, "Checkout →" to `/checkout`; bag persists in `localStorage` | P0 | Implemented · Verified |
 | FR-014 | Search overlay: huge input, live filtering, "12 PIECES ACROSS 5 LOOKS" / "3 PIECES MATCHING "BOOT"" counter, 4:5 crop results; result click goes to the look then opens its quick view | P1 | Implemented · Verified |
 | FR-015 | Index overlay: five columns with full-model cards, number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Implemented · Verified |
 | FR-016 | Hold-to-zoom lens (200 ms hold, < 6 px movement): 230 px circle at 2.4× following the pointer | P1 | Implemented · Verified |
-| FR-017 | Currency selector (USD, EUR, GBP, JPY — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms | P1 | Implemented · Verified |
+| FR-017 | Currency selector (LKR, USD, EUR, GBP, JPY in the seed — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms; the first-visit currency is the store default (LKR); symbols ending in a letter get a no-break space (`Rs 412,920.00`) | P1 | Implemented · Verified |
 | FR-018 | Fullscreen focus mode (button or F): layers scale 1.14 from 50 % 90 %, chrome clips away, wordmark refits | P2 | Implemented · Verified |
 | FR-019 | Custom cursor on fine pointers with contextual labels; enlarged recording mode via `?rec` (also skips the loader) | P2 | Implemented · Verified |
 | FR-020 | Intro: ink loader with rising store-name letters and 000→100 counter, wipe-up, then the choreographed reveal of look 01 | P1 | Implemented · Verified |
@@ -111,6 +111,10 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-022 | Responsive rules at ≤ 1100, ≤ 900 and ≤ 640 px; touch drag via pointer events; custom cursor hidden on coarse pointers | P0 | Implemented · Verified |
 | FR-023 | Catalog loaded from the API (`GET /v1/catalog`, revalidated ≤ 30 s); bundled seed snapshot used when the API is not configured or unreachable | P0 | Implemented · Verified |
 | FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Implemented |
+| FR-025 | Checkout page `/checkout` (demo, `noindex`): delivery (admin fee, free over threshold) or store pickup (free); contact and shipping address validated on submit, then live; first invalid field focused; order summary with thumbnails, currency switch, savings and the rate source; sticky sidebar from 900 px, collapsible above the form below | P0 | Implemented · Verified |
+| FR-026 | Payment methods: card in **test mode** (allowlisted test numbers only, "Use test card" fills one), cash on delivery, pay at pickup; Koko, Mintpay and Payzy (buy now, pay later) and Apple Pay, Google Pay and PayPal listed as **under development**; coupon field is a placeholder | P0 | Implemented · Verified |
+| FR-027 | Confirm: simulated 1.4 s step with a progress toast, bag cleared (in every tab), card fields cleared; confirmation with order number and a printed, tear-off receipt; no request leaves the browser | P0 | Implemented · Verified |
+| FR-028 | Toasts for the lookbook and checkout through goey-toast (success, info, error, progress), announced to screen readers | P1 | Implemented · Verified |
 
 ### Storefront acceptance criteria (selected)
 
@@ -127,6 +131,14 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
   (default 500), otherwise the admin flat fee (default 25), converted to the active currency.
 - **AC-014** Typing "boot" shows `3 PIECES MATCHING "BOOT"` with the seed catalog.
 - **AC-017** Switching USD → JPY shows prices with no decimals (e.g. `¥187,240`).
+- **AC-018** A first-time visitor sees LKR prices. With live rates the order summary
+  says "shown in LKR at the daily rate of <date>".
+- **AC-025** Submitting an empty checkout shows inline errors, an error toast and focuses
+  "Full name".
+- **AC-026** Card number `4111 1111 1111 1111` is rejected with "Test mode: only test cards
+  are accepted"; `4242 4242 4242 4242` with a future date and 3 digits is accepted.
+- **AC-027** After confirming, the bag count is 0 and the receipt shows the order number,
+  lines, totals and the payment method.
 - **AC-022** At 390 px wide, Account, Fullscreen and the collab mark are hidden and the
   info block spans the bottom with 16 px margins.
 
@@ -139,8 +151,8 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Implemented · Verified |
 | FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
 | FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image, tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation | P0 | Implemented · Verified |
-| FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order | P1 | Implemented · Verified |
-| FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion | P1 | Implemented · Verified |
+| FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order; the default currency is marked and stays active; with live rates on, each row shows the live rate the storefront uses | P1 | Implemented · Verified (live-rate and default additions: Vitest only, browser pending) |
+| FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion, default currency (active only), live-exchange-rates switch | P1 | Implemented · Verified (new fields: Vitest only, browser pending) |
 | FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Implemented · Verified |
 
 ### Admin acceptance criteria (selected)
@@ -163,7 +175,9 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-053 | `GET /health` reports service status and active data backend | P1 | Implemented · Verified |
 | FR-054 | In-memory data backend (seeded) for local development and automated tests; Supabase backend for real deployments | P0 | Implemented · Verified |
 | FR-060 | Postgres schema with PK/FK/unique/check constraints, `updated_at` triggers, indexes for ordering, RLS enabled on every table with public read of published content only | P0 | Implemented · Verified |
-| FR-061 | Seed with the five reference looks, twelve garments, four currencies and default settings | P0 | Implemented · Verified |
+| FR-055 | With `live_exchange_rates` on, `GET /v1/catalog` converts with the day's market rate (free, keyless feed, cached 1 h, stored rates as fallback) and reports `exchange_rates` (`live` + date, or `stored`) | P0 | Implemented · Verified (local) |
+| FR-056 | `store_settings.default_currency` must be an active currency; the default cannot be deactivated (`422`) | P1 | Implemented · Verified |
+| FR-061 | Seed with the five reference looks, twelve garments, five currencies (LKR default) and default settings | P0 | Implemented · Verified |
 
 ## 11. User workflows
 
@@ -175,7 +189,8 @@ flowchart LR
   B -->|hover tag → size chip| BAG[Fly to bag + toast]
   B -->|click tag| QV[Quick view] -->|size + Add| BAG
   B -->|search / index| PICK[Pick piece or look] --> QV
-  BAG --> BD[Bag drawer → demo checkout toast]
+  BAG --> BD[Bag drawer] --> CO[Checkout: delivery or pickup, contact, payment]
+  CO -->|confirm| OK[Confirmation + receipt]
 ```
 
 ```mermaid
@@ -195,7 +210,12 @@ flowchart LR
 - A product without size "M" → the "+" button adds its first listed size.
 - Images failing to load → loader proceeds after a timeout; the figure area stays empty.
 - Unknown product IDs in a persisted bag (product deleted) → silently dropped on load.
-- Inactive currency persisted as preference → falls back to USD.
+- Inactive currency persisted as preference → falls back to the store default, then USD.
+- Default currency deactivated or missing → the API reports USD as the default.
+- Rate feed unreachable → the last good snapshot, else the stored rates
+  (`exchange_rates.source = "stored"`).
+- Checkout opened with an empty bag (or only unpublished items) → empty state with a link
+  back to the lookbook.
 - Admin deletes a look → its products cascade-delete.
 - Concurrent admin edits → last write wins (**Assumption**; no optimistic locking in MVP).
 
@@ -203,7 +223,7 @@ flowchart LR
 
 | ID | Requirement | Status |
 |---|---|---|
-| NFR-001 | Storefront never scrolls; `html, body { height: 100%; overflow: hidden }` | Implemented · Verified |
+| NFR-001 | Storefront never scrolls; `html, body { height: 100%; overflow: hidden }`. The checkout scrolls inside its own fixed container | Implemented · Verified |
 | NFR-002 | Slide transitions use clip-path and transforms only | Implemented · Verified |
 | NFR-003 | `prefers-reduced-motion: reduce` collapses choreography to near-instant state changes and disables parallax, ping and pan loops | Implemented · Verified |
 | NFR-004 | Keyboard: every control reachable and operable; visible focus; Esc closes overlays; drawers are labelled dialogs that move and restore focus | Implemented · Verified |
@@ -216,9 +236,11 @@ flowchart LR
 ## 14. Dependencies
 
 Next.js + React, Tailwind CSS v4, suiss/ui registry (Base UI), `@supabase/ssr` +
-`@supabase/supabase-js`, FastAPI, Pydantic v2, httpx, PyJWT, Supabase (Postgres, Auth,
-Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at
-`images.higgs.ai` (reference assets supplied with the specification).
+`@supabase/supabase-js`, goey-toast (+ motion), the Kokonut UI receipt printer (vendored,
+MIT), FastAPI, Pydantic v2, httpx, PyJWT, Supabase (Postgres, Auth, Storage), the
+fawazahmed0 exchange-api (daily rates, [ADR-0006](ADR/0006-live-exchange-rates.md)), Google
+Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at `images.higgs.ai`
+(reference assets supplied with the specification).
 
 ## 15. Constraints
 
@@ -236,22 +258,27 @@ Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images host
 | Heavy `filter: blur()` and large images on low-end devices | Dropped frames | Blur only during transitions; reduced-motion path; measure before launch |
 | Submodule workflow complexity | Pointer drift, confusing clones | Strict merge order and pointer bumps ([AGENTS.md §22](../AGENTS.md#22-submodule-and-multi-repository-workflow)) |
 | Float money in transport | Rounding drift | Prices stored `numeric(10,2)`; rounded to 2 decimals at API boundary; totals computed per render |
+| Free exchange-rate feed disappears or changes | Prices fall back to stored rates | Two fixed hosts, cached snapshot, stored rates editable in the admin ([ADR-0006](ADR/0006-live-exchange-rates.md)) |
 
 ## 17. Assumptions
 
 - Operators are few and trusted; role management happens outside the panel.
-- Currency rates change rarely and are maintained manually.
+- Daily market rates are precise enough for display; the stored rates are a manually
+  maintained fallback.
 - Visitors use evergreen browsers supporting `clip-path`, WAAPI, `backdrop-filter`.
 
 ## 18. Open questions
 
-- OQ-1 Payment provider and real checkout scope.
+- OQ-1 Payment provider and real checkout scope. The demo lists Koko, Mintpay, Payzy
+  and wallets as under development; choosing and integrating real providers is open.
 - OQ-2 What "Account" should do (customer accounts are out of scope today).
 - OQ-3 Production hosting. **Resolved 2026-12-28:** Vercel for all three applications
   and Supabase Cloud, on the `auren.chamathdilshan.com` domains
   ([ADR-0005](ADR/0005-vercel-and-supabase-hosting.md)).
 - OQ-4 Rights and long-term hosting of the reference cut-out images.
-- OQ-5 Live FX rates vs manual rates.
+- OQ-5 Live FX rates vs manual rates. **Resolved 2026-12-28:** live daily rates applied by
+  the API, stored rates as the fallback, switchable in Settings
+  ([ADR-0006](ADR/0006-live-exchange-rates.md)).
 
 ## 19. Success indicators (proposed, unmeasured)
 
@@ -266,4 +293,4 @@ Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images host
 | 0 — Governance | AGENTS/CLAUDE, documentation suite, repositories | Implemented |
 | 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Implemented · Verified · Deployed (2026-12-28) |
 | 2 — Commerce | Real checkout, orders, customer accounts, analytics | Proposed |
-| 3 — Operations | Deployment pipelines, monitoring, asset CDN, live FX | Proposed |
+| 3 — Operations | Deployment pipelines, monitoring, asset CDN | Proposed (live FX implemented 2026-12-28) |

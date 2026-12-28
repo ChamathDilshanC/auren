@@ -46,6 +46,7 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 | [0003](ADR/0003-imperative-lookbook-engine.md) | Imperative lookbook engine inside a React shell |
 | [0004](ADR/0004-suiss-ui-for-admin.md) | suiss/ui (Base UI) for the admin panel |
 | [0005](ADR/0005-vercel-and-supabase-hosting.md) | Vercel and Supabase Cloud hosting on custom domains |
+| [0006](ADR/0006-live-exchange-rates.md) | Live exchange rates from a free, keyless daily feed |
 
 ## Module documentation
 

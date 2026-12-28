@@ -6,11 +6,15 @@ Each slide of the AUREN storefront is one invented collaboration "look": a cut-o
 on a seamless studio floor, a giant pale wordmark behind them and frosted, shoppable
 hotspot tags on every garment. Visitors browse with a masked wipe transition, pick sizes
 from hover tags, open quick views, build a bag, search the archive and switch currencies.
+Prices show in Sri Lankan rupees (LKR) by default, converted at the day's live exchange
+rate. The bag leads to a white checkout page with delivery, payment and a printed receipt.
 Store operators manage everything the storefront shows from the admin panel.
 
 > **Status:** platform MVP implemented and verified (2026-12-25) and deployed on Vercel
 > and Supabase Cloud (2026-12-28, [ADR-0005](docs/ADR/0005-vercel-and-supabase-hosting.md)).
-> Checkout is a demo (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
+> Checkout is a demo: it accepts test cards only, plus cash on delivery and store pickup.
+> No payment is taken and no order is stored. Koko, Payzy and Mintpay are shown as
+> "under development" (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
 
 | Live | URL |
 |---|---|
@@ -30,7 +34,9 @@ Store operators manage everything the storefront shows from the admin panel.
 The storefront reads one public catalog endpoint; the admin authenticates with Supabase
 and writes only through the API, which alone holds the service-role key. Browsers may
 reach the API only from the storefront and admin domains, and every app sends a
-Content-Security-Policy and refuses framing. Details:
+Content-Security-Policy and refuses framing. The API applies the day's exchange rates from
+a free, keyless public feed and falls back to the rates stored in the admin
+([ADR-0006](docs/ADR/0006-live-exchange-rates.md)). Details:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository structure

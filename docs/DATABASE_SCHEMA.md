@@ -4,11 +4,18 @@ AUREN stores its catalog in Supabase Postgres. The schema is defined by the migr
 [`supabase/migrations/`](../supabase/migrations/). The seed data is
 [`supabase/seed.sql`](../supabase/seed.sql), generated from the API's
 `app/data/seed_catalog.json` (never edit it by hand). This document describes the
-schema of `20261224000000_catalog_schema.sql`.
+schema after both migrations:
 
-Status: **Implemented · Verified**. The migration and seed were applied to the local
-Supabase stack and exercised through the API's Supabase backend, the admin and the
-storefront on 2026-12-25.
+| Migration | Adds |
+|---|---|
+| `20261224000000_catalog_schema.sql` | Tables, constraints, triggers, the reorder function, RLS and the image bucket |
+| `20261228062412_lkr_default_currency_live_rates.sql` | The LKR currency, `store_settings.default_currency` (set to LKR) and `store_settings.live_exchange_rates` |
+
+Status: the first migration and its seed are **Implemented · Verified**: they were
+applied to the local Supabase stack and exercised through the API's Supabase backend, the
+admin and the storefront on 2026-12-25. The second migration is **Implemented**. It has not
+yet been applied to a local stack (Docker was off), nor to production; production needs the
+maintainer's approval.
 
 ## Entity relationships
 
@@ -51,6 +58,7 @@ erDiagram
     text_array sizes
     boolean is_published
   }
+  currencies ||--o{ store_settings : "is the default of"
   currencies {
     text code PK
     text symbol
@@ -65,6 +73,8 @@ erDiagram
     numeric free_shipping_threshold_usd
     numeric shipping_fee_usd
     text shipping_note
+    text default_currency FK
+    boolean live_exchange_rates
   }
 ```
 
@@ -124,11 +134,25 @@ lookup and the per-look ordering of every catalog read.
 `currencies_usd_is_base`: the USD row must keep `rate = 1` and stay active, because every
 stored price is in USD.
 
+When live exchange rates are on, the API replaces `rate` in the **public catalog response**
+with the day's market rate wherever the feed has one. The stored `rate` is never
+overwritten; it is the fallback. The seed lists LKR first (`sort_order` 0, stored rate 333).
+
 ### `store_settings`: singleton
 
-A single row, enforced by a boolean primary key fixed to `true`. Columns: `store_name`
-(1–40 chars, default `AUREN`), `free_shipping_threshold_usd` and `shipping_fee_usd`
-(`numeric(10,2)`, ≥ 0), and `shipping_note` (≤ 800 chars).
+A single row, enforced by a boolean primary key fixed to `true`.
+
+| Column | Type | Constraint |
+|---|---|---|
+| `store_name` | `text` | 1–40 chars, default `AUREN` |
+| `free_shipping_threshold_usd`, `shipping_fee_usd` | `numeric(10,2)` | ≥ 0 |
+| `shipping_note` | `text` | ≤ 800 chars |
+| `default_currency` | `text` | FK → `currencies.code`, default `USD` (the migration sets `LKR`) |
+| `live_exchange_rates` | `boolean` | default `true` |
+
+The default currency must also be **active**. A foreign key cannot express that, so the API
+enforces it: it rejects an inactive default and refuses to deactivate the default currency
+(both `422`).
 
 ## Functions
 
@@ -176,6 +200,9 @@ Regenerate the seed from the API's seed JSON (run from `services/api`):
 uv run python -m scripts.generate_seed_sql > ../../supabase/seed.sql
 ```
 
-**Rollback.** No production data exists yet. Locally, `supabase db reset` rebuilds the
-database from the migrations. A future change to a deployed database must ship as a new
-forward migration, with its own rollback notes in the pull request.
+**Rollback.** Locally, `supabase db reset` rebuilds the database from the migrations. A
+deployed database changes only through new forward migrations, each with rollback notes in
+its header and pull request. For `20261228062412_lkr_default_currency_live_rates.sql`:
+`alter table public.store_settings drop column live_exchange_rates, drop column
+default_currency;`, then delete the LKR row if nothing else uses it. The API keeps working
+without the columns (it falls back to USD and live rates on).

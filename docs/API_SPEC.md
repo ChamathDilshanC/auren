@@ -92,15 +92,33 @@ The storefront catalog: **published** content only, in display order. Response `
 ```json
 {
   "settings": { "store_name": "AUREN", "free_shipping_threshold_usd": 500.0,
-                "shipping_fee_usd": 25.0, "shipping_note": "…" },
-  "currencies": [ { "code": "USD", "symbol": "$", "rate": 1.0, "decimals": 2,
+                "shipping_fee_usd": 25.0, "shipping_note": "…",
+                "default_currency": "LKR", "live_exchange_rates": true },
+  "currencies": [ { "code": "LKR", "symbol": "Rs", "rate": 332.953956, "decimals": 2,
+                    "sort_order": 0, "is_active": true },
+                  { "code": "USD", "symbol": "$", "rate": 1.0, "decimals": 2,
                     "sort_order": 1, "is_active": true } ],
+  "exchange_rates": { "source": "live", "as_of": "2026-12-27" },
   "looks": [ { "id": "…", "slug": "asker-koda", "sort_order": 1, "…": "…",
                "products": [ { "id": "…", "code": "AK 07", "…": "…" } ] } ]
 }
 ```
 
-- `currencies`: active currencies only, ordered by `sort_order`.
+- `currencies`: active currencies only, ordered by `sort_order`. With
+  `live_exchange_rates` on, each `rate` is the day's market rate wherever the feed has one
+  (USD stays 1); otherwise it is the stored rate.
+- `exchange_rates`: `source` is `live` (with `as_of`, the feed's date) or `stored` (`as_of`
+  null): live rates are off, disabled on the server (`FX_RATES_ENABLED=false`), or the
+  feed could not be reached and no earlier snapshot is cached.
+- `settings.default_currency`: the first-visit currency. It is always an active currency:
+  if the stored one is inactive the response reports `USD`.
+
+**Live rates.** The API reads the free, keyless
+[fawazahmed0 exchange-api](https://github.com/fawazahmed0/exchange-api) (jsDelivr first, then
+its Cloudflare mirror; both are fixed in code). Rates are daily. The API caches a snapshot for
+`FX_RATES_TTL_SECONDS` (default 3600) with a `FX_RATES_TIMEOUT_SECONDS` (default 2.5 s) limit
+per fetch. After a failure it keeps serving the last good snapshot (or the stored rates) and
+waits 5 minutes before trying again. The admin endpoints always return the stored rates.
 - `looks`: published looks only, ordered by `sort_order`. Each look carries only its
   published products, ordered by `sort_order`.
 
@@ -121,9 +139,9 @@ All require an admin token (see [Authentication](#authentication)).
 | `PATCH /products/{product_id}` | `ProductUpdate` | `200` `Product` | `sort_order` is patchable (ties are allowed and broken by id) |
 | `DELETE /products/{product_id}` | — | `204` | |
 | `GET /currencies` | — | `200` `Currency[]` | Includes inactive currencies |
-| `PUT /currencies/{code}` | `CurrencyUpdate` | `200` `Currency` | USD must keep rate 1 and stay active (`422`) |
+| `PUT /currencies/{code}` | `CurrencyUpdate` | `200` `Currency` | USD must keep rate 1 and stay active (`422`). The default currency cannot be deactivated (`422`) |
 | `GET /settings` | — | `200` `StoreSettings` | |
-| `PATCH /settings` | `StoreSettingsUpdate` | `200` `StoreSettings` | |
+| `PATCH /settings` | `StoreSettingsUpdate` | `200` `StoreSettings` | Only the fields sent change. Explicit `null` is rejected (`422`). `default_currency` must name an active currency (`422`) |
 | `POST /uploads` | multipart, field `file` | `201` `{ url, path, content_type, size }` | PNG/WebP/JPEG ≤ 10 MB, stored as `looks/<random>.<ext>` in the public `look-images` bucket |
 
 ## Models
@@ -161,7 +179,12 @@ Required fields have no default. Update models make every field optional.
 `decimals` (0–4), `sort_order` (integer), `is_active` (boolean).
 
 **StoreSettings**: `store_name` (1–40 chars), `free_shipping_threshold_usd` (money),
-`shipping_fee_usd` (money), `shipping_note` (≤ 800 chars).
+`shipping_fee_usd` (money), `shipping_note` (≤ 800 chars), `default_currency`
+(`^[A-Z]{3}$`, an active currency; default `USD`), `live_exchange_rates` (boolean; default
+`true`).
+
+**ExchangeRates** (public catalog only): `source` (`live` or `stored`), `as_of`
+(`YYYY-MM-DD` or null).
 
 The admin's client-side validation (`apps/admin/src/lib/validation.ts`) mirrors these
 rules. Change both together.
