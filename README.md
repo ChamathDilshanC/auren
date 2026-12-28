@@ -8,9 +8,15 @@ hotspot tags on every garment. Visitors browse with a masked wipe transition, pi
 from hover tags, open quick views, build a bag, search the archive and switch currencies.
 Store operators manage everything the storefront shows from the admin panel.
 
-> **Status:** platform MVP implemented and verified locally (2026-12-25). The API,
-> storefront and admin panel are merged in their submodule repositories. Nothing is
-> deployed yet, and checkout is a demo (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
+> **Status:** platform MVP implemented and verified (2026-12-25) and deployed on Vercel
+> and Supabase Cloud (2026-12-28, [ADR-0005](docs/ADR/0005-vercel-and-supabase-hosting.md)).
+> Checkout is a demo (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
+
+| Live | URL |
+|---|---|
+| Storefront | <https://auren.chamathdilshan.com> |
+| Admin panel (operators only) | <https://admin.auren.chamathdilshan.com> |
+| API and its documentation | <https://api.auren.chamathdilshan.com> |
 
 ## Architecture at a glance
 
@@ -22,7 +28,9 @@ Store operators manage everything the storefront shows from the admin panel.
 | Database | `supabase/` | this repo | Supabase Postgres · Auth · Storage | Implemented · Verified |
 
 The storefront reads one public catalog endpoint; the admin authenticates with Supabase
-and writes only through the API, which alone holds the service-role key. Details:
+and writes only through the API, which alone holds the service-role key. Browsers may
+reach the API only from the storefront and admin domains, and every app sends a
+Content-Security-Policy and refuses framing. Details:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository structure

@@ -21,6 +21,28 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   schema migration with RLS and the `look-images` bucket, and the generated seed.
 - `scripts/create-admin-user.mjs` to create or promote an admin user.
 - Documentation: API specification, database schema, and deployment and local runbook.
+- Production hosting on Vercel (region `bom1`) and Supabase Cloud (`ap-south-1`) under
+  `auren.chamathdilshan.com`, `admin.auren.chamathdilshan.com` and
+  `api.auren.chamathdilshan.com` (ADR-0005). The production runbook is in
+  `docs/DEPLOYMENT.md`.
+- API: Vercel entry point (`app/asgi.py`, `[tool.vercel] entrypoint`).
+- API: a public documentation page at `/`, styled like a modern docs site, with search,
+  copyable examples and live "Send request" buttons. It covers the public contract only.
+
+### Security
+
+- API: every response refuses framing (`X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`). The documentation page runs under a hash-based CSP with
+  `default-src 'none'`.
+- API: with `APP_ENV=production`, `CORS_ORIGINS` must list explicit `https://` origins;
+  `*` and `http://` entries stop startup.
+- Storefront and admin: security headers on every route (`nosniff`, a strict referrer
+  policy, `Permissions-Policy`, `Cross-Origin-Opener-Policy`). Production builds add a
+  Content-Security-Policy and `X-Frame-Options: DENY`. The admin's `connect-src` allows
+  only itself, the API and Supabase, and the admin also sends
+  `X-Robots-Tag: noindex, nofollow`.
+- Production CORS, the admin CSP and the Supabase Auth redirect allowlist are limited to
+  the custom domains.
 
 ### Changed
 

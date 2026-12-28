@@ -247,8 +247,9 @@ Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images host
 
 - OQ-1 Payment provider and real checkout scope.
 - OQ-2 What "Account" should do (customer accounts are out of scope today).
-- OQ-3 Production hosting (Proposed: Vercel for both Next.js apps, a container host
-  such as Render/Fly.io for the API, Supabase Cloud).
+- OQ-3 Production hosting. **Resolved 2026-12-28:** Vercel for all three applications
+  and Supabase Cloud, on the `auren.chamathdilshan.com` domains
+  ([ADR-0005](ADR/0005-vercel-and-supabase-hosting.md)).
 - OQ-4 Rights and long-term hosting of the reference cut-out images.
 - OQ-5 Live FX rates vs manual rates.
 
@@ -263,6 +264,6 @@ Storage), Google Fonts *Inter Tight* (via `next/font`), five cut-out images host
 | Phase | Scope | Status |
 |---|---|---|
 | 0 — Governance | AGENTS/CLAUDE, documentation suite, repositories | Implemented |
-| 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Implemented · Verified (not deployed) |
+| 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Implemented · Verified · Deployed (2026-12-28) |
 | 2 — Commerce | Real checkout, orders, customer accounts, analytics | Proposed |
 | 3 — Operations | Deployment pipelines, monitoring, asset CDN, live FX | Proposed |
