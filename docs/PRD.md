@@ -101,7 +101,7 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; success toast "Added — <name>, <size>" for 2.2 s (goey-toast, bottom centre, clear of the hint row) | P0 | Implemented · Verified |
 | FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, "Checkout →" to `/checkout`; bag persists in `localStorage` | P0 | Implemented · Verified |
 | FR-014 | Search overlay: huge input, live filtering, "12 PIECES ACROSS 5 LOOKS" / "3 PIECES MATCHING "BOOT"" counter, 4:5 crop results; result click goes to the look then opens its quick view | P1 | Implemented · Verified |
-| FR-015 | Index overlay: five columns with full-model cards, number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Implemented · Verified |
+| FR-015 | Index overlay: five columns with full-model cards (each figure placed by its subject box: 82 % of the card high, feet at 90 %, so every model shows head to feet at the same size), number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Implemented · Verified |
 | FR-016 | Hold-to-zoom lens (200 ms hold, < 6 px movement): 230 px circle at 2.4× following the pointer | P1 | Implemented · Verified |
 | FR-017 | Currency selector (LKR, USD, EUR, GBP, JPY in the seed — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms; the first-visit currency is the store default (LKR); symbols ending in a letter get a no-break space (`Rs 412,920.00`) | P1 | Implemented · Verified |
 | FR-018 | Fullscreen focus mode (button or F): layers scale 1.14 from 50 % 90 %, chrome clips away, wordmark refits | P2 | Implemented · Verified |
@@ -149,8 +149,8 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-030 | Email/password sign-in with Supabase Auth; session refreshed server-side; signed-out users redirected to `/login`; non-admin users see an "not authorised" state | P0 | Implemented · Verified |
 | FR-031 | Dashboard: counts (looks, published, products, average price) and quick links | P1 | Implemented · Verified |
 | FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Implemented · Verified |
-| FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
-| FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image, tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation | P0 | Implemented · Verified |
+| FR-033 | Look editor: collab names, season, slug, size range, published flag, image by upload or URL (natural size detected), subject bounding box set automatically from each new image (transparent cut-out or plain studio background) and re-detectable with "Detect from image", drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
+| FR-034 | Product editor inside a look: code, title, USD price, hotspot placed by clicking/dragging on the image (in the product dialog too, with the quick-view frame outlined), tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes, published flag, ordering, delete with confirmation. The product dialog uses the screen width (two columns from 768 px, three from 1280 px) so it needs no scrolling from 1280 × 720 | P0 | Implemented · Verified |
 | FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order; the default currency is marked and stays active; with live rates on, each row shows the live rate the storefront uses | P1 | Implemented · Verified (live-rate and default additions: Vitest only, browser pending) |
 | FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion, default currency (active only), live-exchange-rates switch | P1 | Implemented · Verified (new fields: Vitest only, browser pending) |
 | FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Implemented · Verified |
@@ -161,6 +161,9 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
   valid non-admin token returns 403.
 - **AC-033** Drawing a box on the image stores fractions within [0, 1] with
   `x0 < x1`, `y0 < y1`; the storefront layout uses the new box after revalidation.
+- **AC-035** Uploading a transparent cut-out sets the subject box to the model's visible
+  pixels (for example 0.3107 / 0.0031 → 0.7440 / 0.9938 for a 1060 × 1484 portrait), so
+  the storefront stands the feet on the floor line with the head in view.
 - **AC-034** Clicking on the image while a product is selected moves that product's
   hotspot to the clicked point (4-decimal fractions).
 - **AC-032** Unpublishing a look removes it from `GET /v1/catalog` immediately.
