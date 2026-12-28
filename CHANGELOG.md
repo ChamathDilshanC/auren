@@ -76,3 +76,6 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - The admin settings form sends only the fields that changed, so stores whose database
   does not have the new settings columns yet can still save their other settings.
 - The bag's Checkout button now opens `/checkout` instead of showing a demo message.
+- The checkout is wider on large screens: one centred 1440 px column (was 1180 px), with a
+  440 px order summary from 1280 px. The "More ways to pay" tiles show a payment-calendar
+  or wallet icon.
