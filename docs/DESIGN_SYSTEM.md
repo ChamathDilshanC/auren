@@ -200,7 +200,7 @@ On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`)
 | Empty bag | — | copy in §7 |
 | Toast (goey-toast on Sonner) | success · info · error · progress (loading → success) · with a second line | bottom centre; announced through hidden `role="status"` / `role="alert"` regions |
 | Search overlay | closed · open; results empty/non-empty | |
-| Index overlay | closed · open; active card outline | |
+| Index overlay | closed · open; active card outline | Card figures are placed by the look's subject box: 82 % of the card high, feet at 90 %, centred, so every model is the same size |
 | Lens | hidden · open (scale-in) | pointer-events none |
 | Custom cursor | dot · ring (over buttons) · pressed · labelled | fine pointers only; `?rec` enlarges |
 | Loader | counting · exiting | skipped with `?rec` |
@@ -226,7 +226,16 @@ Button, Input, Label, Textarea, Switch, Select/Native Select, Dialog, Alert Dial
 Card, Badge, Table, Tabs, Separator, Skeleton, Tooltip and Toast/Sonner-style
 notifications — installed from the `@esuiss` registry into `components/ui/`.
 Custom admin components: `LookCanvas` (image + subject box + hotspot overlay editor),
-`CropPreview` (same crop math as the storefront), `SwatchEditor`, `PriceInput`.
+`HotspotPicker` (click, drag or arrow keys to place a hotspot; a dashed blue frame shows
+the part the quick view crops), `CropPreview` (same crop math as the storefront; `stacked`
+puts the quick view above the bag thumbnail), `SwatchEditor`, `PriceInput`. Image fields
+read the subject box from each new image (`detectSubjectBox`: transparent pixels, or a
+plain studio background) and say whether it was found.
+
+Dialog widths: the product dialog is `min(76rem, 100% − 2rem)` wide and at most the screen
+high, with one column on phones, two from 768 px (fields · hotspot) and three from 1280 px
+(fields · descriptions · hotspot). It needs no scrolling from 1280 × 720. The "New look"
+dialog is `2xl` (42 rem). Confirmation dialogs keep the small suiss/ui default.
 
 ## 6. Forms and validation (admin)
 

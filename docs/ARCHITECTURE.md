@@ -79,8 +79,8 @@ auren (parent)
 │       ├── app/login · app/not-authorised
 │       ├── app/(admin)/…          dashboard · looks · looks/[id] · currencies · settings
 │       ├── components/ui/         suiss/ui registry components (vendored)
-│       ├── components/admin/      look canvas · crop preview · product dialog · tables · forms
-│       └── lib/                   api/ (client, types) · supabase/ · auth/ · validation · geometry · …
+│       ├── components/admin/      look canvas · hotspot picker · crop preview · product dialog · tables · forms
+│       └── lib/                   api/ (client, types) · supabase/ · auth/ · validation · geometry · subject (box detection) · …
 └── services/api     (submodule)   auren-api
     └── app/
         ├── main.py                app factory, CORS, error handlers

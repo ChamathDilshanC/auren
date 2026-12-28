@@ -46,6 +46,20 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - Admin: "Default currency" and "Live exchange rates" settings. The currencies table
   marks the default currency, cannot deactivate it, and shows each currency's live rate
   next to its stored rate.
+- Admin: the subject box is read from each new image, either from its transparent pixels
+  or from a plain studio background. The Subject box section has a "Detect from image"
+  button for existing looks.
+- Admin: the product dialog has a hotspot picker. Click, drag or use the arrow keys on the
+  look, and a dashed blue frame shows the part the quick view crops.
+
+### Fixed
+
+- A new look kept the default subject box (0.2 / 0.04 → 0.8 / 0.96) whatever the image.
+  With a tightly framed cut-out this cut through the model in the editor and sank the
+  feet below the storefront's floor shadow. The box now comes from the image.
+- Storefront index cards always cut off the top 12 % of the image, which cropped the head
+  of tightly framed models. Each card figure is now placed by its subject box (82 % of the
+  card high, feet at 90 %).
 
 ### Security
 
@@ -88,3 +102,6 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - Payment options show official logos: Visa, Mastercard and Amex on the card option, and
   Koko, Mintpay, Payzy, Apple Pay, Google Pay and PayPal under "More ways to pay · Under
   development".
+- The admin product dialog uses the screen width: one column on phones, two from 768 px
+  and three from 1280 px. It needs no scrolling at 1280 × 720 and larger. The "New look"
+  dialog is wider too.
