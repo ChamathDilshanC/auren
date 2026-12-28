@@ -104,7 +104,7 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-015 | Index overlay: five columns with full-model cards (each figure placed by its subject box: 82 % of the card high, feet at 90 %, so every model shows head to feet at the same size), number and meta, active outline, staged reveal; card click goes to that look; horizontal scroll-snap on phones | P1 | Implemented · Verified |
 | FR-016 | Hold-to-zoom lens (200 ms hold, < 6 px movement): 230 px circle at 2.4× following the pointer | P1 | Implemented · Verified |
 | FR-017 | Currency selector (LKR, USD, EUR, GBP, JPY in the seed — admin-managed) with clip-path menu; every visible price counts to the new currency over 900 ms; the first-visit currency is the store default (LKR); symbols ending in a letter get a no-break space (`Rs 412,920.00`) | P1 | Implemented · Verified |
-| FR-018 | Fullscreen focus mode (button or F): layers scale 1.14 from 50 % 90 %, chrome clips away, wordmark refits | P2 | Implemented · Verified |
+| FR-018 | Fullscreen focus mode (button or F): layers scale 1.1 from 50 % 60.5 % (5.5 % headroom, 6.5 % below the feet), chrome clips away, wordmark refits | P2 | Implemented · Verified |
 | FR-019 | Custom cursor on fine pointers with contextual labels; enlarged recording mode via `?rec` (also skips the loader) | P2 | Implemented · Verified |
 | FR-020 | Intro: ink loader with rising store-name letters and 000→100 counter, wipe-up, then the choreographed reveal of look 01 | P1 | Implemented · Verified |
 | FR-021 | Mouse parallax (lerp 0.06) on figures and the opposing wordmark | P2 | Implemented |
