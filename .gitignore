@@ -19,3 +19,6 @@ supabase/.temp/
 
 # Logs
 *.log
+
+# Local-only deployment walkthrough (kept out of Git on request)
+/deployment-guide.html
