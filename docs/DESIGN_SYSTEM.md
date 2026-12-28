@@ -100,12 +100,17 @@ Prices always use `font-variant-numeric: tabular-nums` so counting animations do
 - No outer margins: stage and figures are full-bleed; the page never scrolls.
 - Checkout: the header and page share one centred column up to 1440 px wide, so wide
   screens keep space on both sides. Side padding is `--pad`, or 48 px from 1280 px. A
-  sticky 56 px header. **From 1100 px the checkout fits one screen:** three columns
-  (delivery and contact · payment · summary 360 px, 380 px from 1280 px; gaps 32 / 40 px)
-  with the pay button in the summary. It needs no scrolling at 1366 × 657 and larger. From
-  900 px the summary (340 px) is a sticky sidebar holding the pay button; below 900 px a
-  fixed pay bar sits at the bottom. The document still never scrolls: the checkout scrolls
-  inside its own fixed container.
+  sticky 64 px header. **From 1100 px the checkout fits one screen:** three columns
+  (delivery and contact · payment · summary 360 px, 380 px from 1280 px; gaps 40 / 56 px)
+  with the pay button in the summary. The page fills the height under the header and centres
+  in it. From 900 px the summary (340 px) is a sticky sidebar holding the pay button; below
+  900 px a fixed pay bar sits at the bottom. The document still never scrolls: the checkout
+  scrolls inside its own fixed container.
+- Checkout spacing has two tiers. It is **roomy** by default (phones, tablets, and desktops
+  900 px or taller). The `compact:` variant (from 1100 px wide, under 900 px tall) tightens
+  type, controls and gaps so short laptop screens still fit without scrolling. Measured with
+  two items: no scrolling at 2304 × 1029 (67 % zoom), 1920 × 937, 1536 × 864, 1440 × 900,
+  1366 × 657 and 1280 × 720.
 - Counter top `clamp(86px, 11.5vh, 120px)`; info bottom `clamp(26px, 4.2vh, 44px)`,
   width `clamp(210px, 18vw, 270px)`; total row `clamp(26px, 5vh, 54px)` below sub-lines.
 - Admin: 4 px base grid, 240 px sidebar, content max-width 1200 px.
@@ -154,12 +159,12 @@ parallax, ping, close-up pan and blur are disabled; state still changes correctl
 | `pointer: coarse` | Custom cursor hidden; drag via pointer events |
 
 Checkout: below 900 px the order summary collapses into a "Show order summary" bar above
-the form, and the receipt sits below the confirmation details. Two-up rows inside the form
-(delivery cards, field pairs, 3-column payment tiles) follow the **form's** width through
-container queries (from 480 px). They therefore stack beside the sidebar at 900–1099 px.
-Inputs use 16 px text below 640 px so iOS does not zoom. Toasts sit
-`clamp(60px, 8vh, 80px)` above the bottom edge at every width, clear of the lookbook's hint
-and total rows.
+the form, and the receipt sits below the confirmation details. Field pairs inside the form
+follow each **column's** width through container queries (two-up from 280 px). Delivery and
+payment options stack as a list, and pair up only at 900–1099 px and on compact screens once
+the column is 340 px wide. Inputs use 16 px text below 640 px so iOS does not zoom. Toasts sit
+`clamp(60px, 8vh, 80px)` above the bottom edge, clear of the lookbook's hint and total rows.
+On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`).
 
 ## 4. Navigation patterns
 
@@ -204,14 +209,14 @@ and total rows.
 
 | Component | States | Notes |
 |---|---|---|
-| Header | sticky, translucent white + blur, 56 px | ← store name (back to the lookbook) · "Checkout" (`h1`) · "Test mode" pill |
-| Section | numbered (`01`–`03`), 15 px title, no rule | aside slot (for example "Nothing is charged") |
-| Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; radio, icon, title and aside on one row, description (or card-network logos) under it, clamped to two lines; two-up once its column is 340 px wide |
-| Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | 40 px tall; optional label-row action ("Use test card"); `aria-invalid` + `aria-describedby` |
+| Header | sticky, translucent white + blur, 64 px (56 px compact) | ← store name (back to the lookbook) · "Checkout" (`h1`) · "Test mode" pill |
+| Section | numbered (`01`–`03`), 17 px title (15 px compact), no rule | aside slot (for example "Nothing is charged") |
+| Option card (radio) | rest · hover · selected · keyboard focus ring on the whole card | native radio, visually hidden; radio, icon, title and aside on one row, description (or card-network logos) under it, clamped to two lines; listed one per row, two-up at 900–1099 px and on compact screens (column ≥ 340 px); a card under 190 px hides its icon |
+| Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | 48 px tall (40 px compact); optional label-row action ("Use test card", padded hit area); `aria-invalid` + `aria-describedby` |
 | Payment details panel | card · cash on delivery · pay at pickup | card: amber one-line test-card notice and number (detected network logo inside), expiry, code, name; cash and pickup: `--paper` line with the amount to pay |
-| Payment logos | — | official logos: card networks on the card option; Koko, Mintpay, Payzy, Apple Pay, Google Pay, PayPal in a 3 × 2 grid of 40 px dashed tiles under "More ways to pay · Under development" (`aria-disabled`, toast on click) |
-| Order summary | collapsed · open (phones); sticky (≥ 900 px) | 52 × 42 px thumbnails (list scrolls past two items), blue prices, currency select, coupon placeholder, savings box, rate note, pay button and note |
-| Pay button | rest · hover · processing (spinner) · disabled | 48 px, ink, label + total; outside the form, submits it through `form` |
+| Payment logos | — | official logos: card networks on the card option; Koko, Mintpay, Payzy, Apple Pay, Google Pay, PayPal in a 3 × 2 grid of 48 px dashed tiles (40 px compact) under "More ways to pay · Under development" (`aria-disabled`, toast on click) |
+| Order summary | collapsed · open (phones); sticky (≥ 900 px) | 72 × 56 px thumbnails (52 × 42 px compact; the list scrolls past two items), blue prices, currency select, coupon placeholder, savings box, rate note, pay button and note |
+| Pay button | rest · hover · processing (spinner) · disabled | 56 px from 900 px (48 px compact and in the phone bar), ink, label + total; outside the form, submits it through `form` |
 | Confirmation | — | check badge, focused heading, details list, "Continue shopping" |
 | Receipt printer (vendored, MIT) | printing · ready to tear · torn ("Print another") | Kokonut UI; stays light (`dark:` variants need an explicit `.dark`) |
 

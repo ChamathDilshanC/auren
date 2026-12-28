@@ -80,6 +80,11 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   larger): delivery and contact, payment, and the order summary with the pay button in
   three columns within a centred 1440 px column. Tablets keep a sticky summary with the pay
   button; phones get a fixed pay bar.
+- The checkout is roomy by default: larger inputs, type and gaps, and the page is centred
+  vertically on tall desktops. The tight sizing now applies only to short desktop screens
+  (from 1100 px wide, under 900 px tall), which still need no scrolling. Delivery and
+  payment options stack as a list outside tablets and short screens. On phones, toasts sit
+  above the fixed pay bar, and the back link and "Use test card" have larger hit areas.
 - Payment options show official logos: Visa, Mastercard and Amex on the card option, and
   Koko, Mintpay, Payzy, Apple Pay, Google Pay and PayPal under "More ways to pay · Under
   development".
