@@ -48,6 +48,7 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 | [0005](ADR/0005-vercel-and-supabase-hosting.md) | Vercel and Supabase Cloud hosting on custom domains |
 | [0006](ADR/0006-live-exchange-rates.md) | Live exchange rates from a free, keyless daily feed |
 | [0007](ADR/0007-on-demand-storefront-refresh.md) | On-demand storefront refresh after admin changes |
+| [0008](ADR/0008-saved-orders-fifo-stock-timed-drops.md) | Saved orders, FIFO stock and timed drops |
 
 ## Module documentation
 

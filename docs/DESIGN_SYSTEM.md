@@ -51,7 +51,7 @@ below are **Implemented** in both modules and mirrored in
 | index panel | `#e9e9e9` | Index overlay |
 | scrim | `rgba(20,20,20,.18)` | Behind drawers |
 | toast | goey-toast light theme: white pill, green check (success), blue (info), red (error) | Add-to-bag and checkout feedback |
-| `--error` | `#d0312d` | "Select a size", checkout field errors |
+| `--error` | `#d0312d` | "Select a size", "Only 2 left", bag and checkout errors |
 
 Checkout (white surface) adds:
 
@@ -75,6 +75,13 @@ The admin maps the same palette onto suiss/ui's semantic variables
 `#d0312d` for deletes. The admin's muted text is darker than the storefront's `--mute`
 (`#8b8b8b`, 3.1:1 on `#f4f4f4`) because admin secondary text is working copy that must
 meet WCAG AA: `#6f6f6f` measures 4.57:1 on the page and 5.02:1 on white cards.
+
+| Token | Value | Role |
+|---|---|---|
+| `--chart-1` | `#1747e6` | First chart series: revenue, units in, ranked bars |
+| `--chart-2` | `#f47230` | Second chart series: units out. Under 3:1 on white, so every chart has a table view |
+| `--warning` | `#a15c00` | Low-stock text and icons (5.2:1 on white) |
+
 Light theme only (dark theme is **Proposed**, not planned for MVP).
 
 ### 3.3 Typography
@@ -143,8 +150,8 @@ in 900 ms (28 ms); info out 420 ms (55 ms) / in 760 ms; counter reels 1000 ms (+
 second digit); progress 1.1 s; drawers .85 s; scrim .8 s; search .9 s; index 1 s;
 fly-to-bag 950 ms. All lookbook timings live in one constants module in the storefront
 (`src/lib/lookbook/constants.ts`). Toasts hold 2.2 s, or 4 s with a second line
-(`src/lib/notify.ts`). The checkout's simulated payment takes 1.4 s, and its receipt prints
-and tears with the vendored receipt printer's own motion.
+(`src/lib/notify.ts`). The checkout's receipt prints and tears with the vendored receipt
+printer's own motion. Drop countdowns change once a second, without animation.
 
 **Reduced motion** (`prefers-reduced-motion: reduce`): durations collapse to ~0,
 parallax, ping, close-up pan and blur are disabled; state still changes correctly.
@@ -153,7 +160,7 @@ parallax, ping, close-up pan and blur are disabled; state still changes correctl
 
 | Breakpoint | Changes |
 |---|---|
-| ≤ 1100 px | Hide "Drag to browse" in the hint |
+| ≤ 1100 px | Hide "Drag to browse" in the hint; hide the look's drop line above 640 px (an open tag reaches it and shows the same countdown) |
 | ≤ 900 px | Hide "Hold to zoom"; tighten Fullscreen and logo gaps |
 | ≤ 640 px (phone) | Nav padding 18/16 px, hide Account + Fullscreen; counter top 70 px, progress 118 px; info spans bottom (16/16/20) with 16 px titles; collab mark hidden; hint = dots only at top-right; tags 150 px / 11 px / 18 px leg / 24 px offset; arrows at 44 % height; figure 60 % vh with feet at 78 %; index = horizontal scroll-snap row (72 % cards) |
 | `pointer: coarse` | Custom cursor hidden; drag via pointer events |
@@ -164,15 +171,17 @@ follow each **column's** width through container queries (two-up from 280 px). D
 payment options stack as a list, and pair up only at 900–1099 px and on compact screens once
 the column is 340 px wide. Inputs use 16 px text below 640 px so iOS does not zoom. Toasts sit
 `clamp(60px, 8vh, 80px)` above the bottom edge, clear of the lookbook's hint and total rows.
-On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`).
+On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`), or 164 px
+while the bar shows why an order was refused.
 
 ## 4. Navigation patterns
 
 - **Storefront:** single page. Top nav (logo · index · search · Fullscreen ⟶ currency ·
   Account · Bag (n)); slide navigation via arrows, keys, dots, wheel, drag and index.
   Overlays (quick view, bag, search, index) close with ×, Esc or the scrim.
-- **Admin:** persistent left sidebar (Dashboard, Looks, Currencies, Settings, View
-  storefront ↗, Sign out); breadcrumbs inside the look editor.
+- **Admin:** persistent left sidebar (Dashboard, Orders, Stock, Drops, Looks, Currencies,
+  Settings, View storefront ↗, Sign out); breadcrumbs inside the look editor, an order and a
+  product's stock.
 
 ## 5. Component inventory
 
@@ -186,17 +195,20 @@ On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`)
 | Bag counter | idle · change (old −110 %, new from +110 %, "Bag" pulses 1.18) | |
 | Slide counter + progress | per-look | Digit reels |
 | Arrow button | rest · hover (white tint, triangle nudges 3 px) | 44 px |
-| Info block | per-look; line-masked swap | "+" rotates 90° on hover |
+| Info block | per-look; line-masked swap; with or without a drop line | "+" rotates 90° on hover. The drop line (blue dot, name, countdown) takes its height from the gap below, so the title never moves |
 | Collab mark | per-look; wipe swap | |
 | Hint + dots | active dot ink 2 px | dot click = jump |
 | Hotspot (dot, ring, leg, tag) | hidden · in · idle · open (size chips) · out · flipped/shifted | Tag is a `<button>` |
-| Size chip | rest · hover · pressed (squish .85) | adds to bag |
+| Tag status | empty · "Drops in 04:12:33" · "Ends in 1d 02h 10m" · "Sold out" | under the price; no chips open while the piece cannot be bought |
+| Size chip | rest · hover · pressed (squish .85) · sold out (struck through, disabled) | adds to bag; at most six per row (four on phones), spread over even rows |
 | Quick-view drawer | closed · opening (staggered rise) · open | dialog semantics |
 | Swatch | rest · active (outer ring) | flash on change |
-| Size grid cell | rest · selected (ink fill) · shake (error) | |
-| Add-to-bag button | rest · error ("Select a size") · success (blue sweep, "Added ✓") | |
+| Size grid cell | rest · selected (ink fill) · shake (error) · sold out (struck through, disabled) | under it, a line with the UK / US / foot length of a shoe size and "Only n left" |
+| Drop panel (quick view) | upcoming · live · ended or sold out (grey edge) | 2 px blue left edge; name and countdown, note, limit per order |
+| Shoe size guide | closed · open | table: EU, UK, US men, US women, foot in cm |
+| Add-to-bag button | rest · error ("Select a size") · success (blue sweep, "Added ✓") · disabled (countdown, "Sold out" or "Drop ended") | |
 | Accordion row | closed · open (+ rotates 45°) | native `<details>` |
-| Bag drawer row | entering · idle · removing (collapse + slide 40 px) | |
+| Bag drawer row | entering · idle · at the limit ("+" disabled) · with an issue (red line) · removing (collapse + slide 40 px) | |
 | Empty bag | — | copy in §7 |
 | Toast (goey-toast on Sonner) | success · info · error · progress (loading → success) · with a second line | bottom centre; announced through hidden `role="status"` / `role="alert"` regions |
 | Search overlay | closed · open; results empty/non-empty | |
@@ -215,7 +227,8 @@ On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`)
 | Text / select field | rest · hover · focus (ink border + ring) · invalid (red border, message) | 48 px tall (40 px compact); optional label-row action ("Use test card", padded hit area); `aria-invalid` + `aria-describedby` |
 | Payment details panel | card · cash on delivery · pay at pickup | card: amber one-line test-card notice and number (detected network logo inside), expiry, code, name; cash and pickup: `--paper` line with the amount to pay |
 | Payment logos | — | official logos: card networks on the card option; Koko, Mintpay, Payzy, Apple Pay, Google Pay, PayPal in a 3 × 2 grid of 48 px dashed tiles (40 px compact) under "More ways to pay · Under development" (`aria-disabled`, toast on click) |
-| Order summary | collapsed · open (phones); sticky (≥ 900 px) | 72 × 56 px thumbnails (52 × 42 px compact; the list scrolls past two items), blue prices, currency select, coupon placeholder, savings box, rate note, pay button and note |
+| Order summary | collapsed · open (phones); sticky (≥ 900 px) | 72 × 56 px thumbnails (52 × 42 px compact; the list scrolls past two items), blue prices, currency select, coupon placeholder, savings box, rate note, pay button and note. A line that cannot be ordered moves to the top with its reason and "Change to n" or "Remove", and opens the summary on phones |
+| Order refusal | — | red-tinted alert (`#fdf0ef`) above the pay button, in the summary or the phone bar; `role="alert"` |
 | Pay button | rest · hover · processing (spinner) · disabled | 56 px from 900 px (48 px compact and in the phone bar), ink, label + total; outside the form, submits it through `form` |
 | Confirmation | — | check badge, focused heading, details list, "Continue shopping" |
 | Receipt printer (vendored, MIT) | printing · ready to tear · torn ("Print another") | Kokonut UI; stays light (`dark:` variants need an explicit `.dark`) |
@@ -223,8 +236,8 @@ On checkout phones they sit 80 px up, above the fixed pay bar (`--toast-offset`)
 ### 5.2 Admin (suiss/ui)
 
 Button, Input, Label, Textarea, Switch, Toggle Group, Select/Native Select, Dialog,
-Alert Dialog, Card, Badge, Table, Tabs, Separator, Skeleton, Tooltip and Toast/Sonner-style
-notifications — installed from the `@esuiss` registry into `components/ui/`.
+Alert Dialog, Card, Badge, Chart (Recharts), Table, Tabs, Separator, Skeleton, Tooltip and
+Toast/Sonner-style notifications — installed from the `@esuiss` registry into `components/ui/`.
 Custom admin components: `LookCanvas` (image + subject box + hotspot overlay editor),
 `HotspotPicker` (click, drag or arrow keys to place a hotspot; a dashed blue frame shows
 the part the quick view crops), `CropPreview` (same crop math as the storefront; `stacked`
@@ -237,11 +250,26 @@ high, with one column on phones, two from 768 px (fields · hotspot) and three f
 (fields · swatches and descriptions · hotspot). It needs no scrolling from 1280 × 720. The "New look"
 dialog is `2xl` (42 rem). Confirmation dialogs keep the small suiss/ui default.
 
-`SizeToggles` shows one box per size (XS to XXL, plus any other size already stored).
+`SizeToggles` shows one box per size the product's category allows (XS to XXL, EU 36–47 for
+footwear, "One size" for accessories, plus any other size already stored).
 Click, or arrow keys and Space, turns a size on or off. **On** is an ink fill with light
 text; **off** is an outline. When no size is chosen, every box gets the error border and the
 field says "Choose at least one size". The look's size range and a product's sizes use the
-same control.
+same control. Changing the category keeps the sizes both share, otherwise it starts with a
+usual set.
+
+**Shop screens** (orders, stock, drops):
+
+| Component | States | Notes |
+|---|---|---|
+| `ChartCard` | loading · empty · chart · table | One axis per chart. Hover or focus shows a tooltip; a button switches to a table of the same numbers. While another period loads, the old one stays, dimmed |
+| Revenue per day | — | Bars in `--chart-1`, with the period picker (7 / 30 / 90 days) |
+| Units in and out | — | Two series: `--chart-1` in, `--chart-2` out, with a legend |
+| Ranked bars | — | Best sellers and stock value by product: one hue, value at the bar's end |
+| `Stat` | loading · value | Headline figures above the charts |
+| `SizeLevels` | ok · low (≤ 3, triangle, `--warning`) · sold out (cross, `--destructive`) | Size on a shaded cell, units beside it. Never colour alone |
+| `OrderStatusBadge` | new (ink fill) · packed · shipped · delivered · cancelled (muted) | Each with its own icon and a word; pickups read "Ready for pickup" and "Collected" |
+| Drop card | upcoming · live · ended | Countdown, products, limit |
 
 ## 6. Forms and validation (admin)
 
@@ -260,7 +288,12 @@ same control.
 | Non-test card | "Test mode: only test cards are accepted" |
 | Upcoming payment | "Koko is under development" / "Choose another option for now." |
 | Coupon | "Coupons are under development" / "Codes cannot be applied yet." |
-| Paying | "Processing test payment…" (card) or "Placing your order…" → "Order confirmed" / "Order AUR-XXXX-XXXX" |
+| Paying | "Placing your order…" → "Order confirmed" / "Order AUR-XXXX-XXXX" |
+| Order refused | "Order not placed" / "The note by the pay button says why." · note: "Only 1 left of VR 03 Track Runner in 42. Update your bag and try again." |
+| Outcome unknown | "Order not confirmed" · note: "We could not confirm your order. Try again: the same order is never placed twice." |
+| Drop | "Drops in 1d 03h 27m" · "Ends in 04:12:33" · "Drop ended" · "Limit 1 per order" |
+| Stock | "Sold out" · "Only 2 left" |
+| Whole look with shoes | "Choose your size: Track Runner" |
 | Confirmation | "Thank you, {first name}. Your order is confirmed." |
 | Rate note | "Converted from USD at the 27 Dec 2026 rate." |
 | Empty bag | "Your bag is empty. Hover a hotspot and tap a size to add." |
@@ -275,7 +308,9 @@ same control.
   to the close button on open and returns to the trigger on close; Esc closes.
 - A visually hidden live region announces "Look 2 of 5 — Vesper × RUNE" on slide change.
 - Visible `:focus-visible` rings (2 px ink, 2 px offset) on all controls.
-- Status never relies on colour alone ("Added ✓", "Select a size" text accompany colour).
+- Status never relies on colour alone ("Added ✓", "Select a size" text accompany colour;
+  sold-out sizes are struck through and named; stock levels and order statuses carry icons).
+- Every chart has a table view with the same numbers.
 - Decorative wordmark, grain and collab mark are `aria-hidden`.
 - Checkout: native radios inside the option cards (arrow keys work), a label on every
   field, errors linked with `aria-describedby`, focus moved to the first invalid field on
@@ -288,7 +323,7 @@ same control.
 | Surface | Screens / overlays |
 |---|---|
 | Storefront | Loader · Stage (5 looks) · Quick view · Bag · Search · Index · Lens · Fullscreen mode · Checkout · Order confirmation · Empty-bag checkout |
-| Admin | Login · Not authorised · Dashboard · Looks list · Look editor (details, canvas, products) · Product dialog · Currencies · Settings |
+| Admin | Login · Not authorised · Dashboard · Orders · Order · Stock · Product stock · Receive and write-off dialogs · Drops · Drop dialog · Looks list · Look editor (details, canvas, products) · Product dialog · Currencies · Settings |
 
 ## 10. User flows
 
@@ -301,7 +336,8 @@ See [PRD §11](PRD.md#11-user-workflows) for the visitor and admin flow diagrams
   Pure logic (layout, money, bag, search, tag placement) is isolated and unit-tested.
 - Checkout: `src/components/checkout/` composes small field primitives
   (`checkout-fields.tsx`) on pure rules in `src/lib/checkout/` (cards, totals, validation,
-  payment methods). Toasts always go through `src/lib/notify.ts`.
+  payment methods, order requests). Stock, drop and size rules live in
+  `src/lib/catalog/availability.ts`, shared with the lookbook. Toasts always go through `src/lib/notify.ts`.
 - Admin: route-level pages compose suiss/ui primitives and a small set of domain
   components; data access goes through one typed API client.
 

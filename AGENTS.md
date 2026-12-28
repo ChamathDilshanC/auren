@@ -272,15 +272,17 @@ one constants module), keep functions focused.
 
 Boundaries:
 
-- **Storefront** is read-only: it reads the public catalog from the API and never
-  holds Supabase service credentials.
+- **Storefront** reads the public catalog from the API. Its only write is placing an order,
+  which its server forwards to the API without card data. It never holds Supabase
+  credentials.
 - **Admin** authenticates with Supabase Auth and performs every write through the
   API with the user's access token. It never holds the service-role key.
 - **API** is the only component holding the Supabase service-role key; route
   handlers stay thin — validation in schemas, rules in services, persistence in
   repositories.
 - **Database** enforces integrity with constraints and RLS (public read of published
-  content only; no public writes).
+  content only; no public writes). Stock and orders change only through its atomic
+  functions, never by direct table writes.
 
 Significant architecture decisions are recorded as ADRs in [`docs/ADR/`](docs/ADR/).
 
@@ -344,7 +346,7 @@ Discover and run the real commands (see §28). Never invent commands or results.
 | API | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest` |
 | Storefront | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
 | Admin | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
-| Parent | `node scripts/check-docs.mjs` (relative links), `git diff --check` |
+| Parent | `node scripts/check-docs.mjs` (relative links), `git diff --check`; for schema changes `supabase test db` against a local stack |
 
 - Add or update tests for changed behaviour; bug fixes get a regression test when practical.
 - Test failure paths (invalid input, 401/403, not found), not only happy paths.
@@ -560,6 +562,7 @@ Never fabricate tests, commits, pushes, PRs, merges, deployments, scores or cert
 | Admin dev | `pnpm dev` (port 3001; Node ≥ 22) | Implemented · Verified |
 | Next.js checks | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | Implemented · Verified |
 | Local Supabase | `supabase start` / `supabase status -o env` / `supabase db reset` (parent root; ports 554xx) | Implemented · Verified |
+| Database tests | `supabase test db` (parent root; needs the local stack) | Implemented · Verified |
 | Create or promote an admin | `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… ADMIN_EMAIL=… ADMIN_PASSWORD=… node scripts/create-admin-user.mjs` (parent root) | Implemented |
 
 Keep this table, [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and the module READMEs in sync.

@@ -23,7 +23,7 @@ flowchart LR
   FX[(Exchange-rate feed<br/>jsDelivr · Cloudflare mirror)]
 
   shopper -->|HTML| SF
-  SF -->|GET /v1/catalog| API
+  SF -->|GET /v1/catalog<br/>POST /v1/orders| API
   API -->|POST /api/revalidate<br/>after admin changes| SF
   shopper -->|img| IMG
   shopper -->|img| ST
@@ -48,10 +48,10 @@ dependencies:
 
 | Container | Responsibility | Holds secrets? |
 |---|---|---|
-| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell and the demo checkout with the catalog; client engine runs all interactions; bag and currency kept in `localStorage`; the checkout sends nothing anywhere | Only `REVALIDATE_SECRET`, which can do nothing but refresh the cached catalog |
-| **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor; calls the API with the user's access token | No (publishable key only) |
-| **API** (`auren-api`) | Public catalog (with live daily exchange rates), admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
-| **Supabase Postgres** | Catalog data, constraints, RLS | — |
+| **Storefront** (`auren-storefront`) | Server-renders the lookbook shell and the test-mode checkout with the catalog; client engine runs all interactions; bag and currency kept in `localStorage`; its server forwards orders to the API, without card data | Only `REVALIDATE_SECRET`, which can do nothing but refresh the cached catalog |
+| **Admin** (`auren-admin`) | Supabase Auth sign-in (cookie session via `@supabase/ssr`), CRUD UIs, visual hotspot/box editor, orders, stock and drops with charts; calls the API with the user's access token | No (publishable key only) |
+| **API** (`auren-api`) | Public catalog (with live daily exchange rates, stock and drops), order placement, admin endpoints, JWT + role verification, validation, image upload; the **only writer** | Yes — Supabase service-role key |
+| **Supabase Postgres** | Catalog, orders and stock; constraints, RLS, and the functions that change stock atomically | — |
 | **Supabase Auth** | Admin identities; `app_metadata.role = "admin"` marks admins | — |
 | **Supabase Storage** | Public `look-images` bucket for operator uploads | — |
 
@@ -61,16 +61,18 @@ Rationale: [ADR-0002](ADR/0002-api-as-the-single-writer.md).
 
 ```text
 auren (parent)
-├── supabase/                      config.toml · migrations/ · seed.sql
+├── supabase/                      config.toml · migrations/ · seed.sql · tests/ (pgTAP)
 ├── apps/storefront  (submodule)   auren-storefront
 │   └── src/
 │       ├── app/                   layout.tsx (toaster) · page.tsx · checkout/page.tsx · globals.css
+│       │                          api/revalidate · api/orders (route handlers)
 │       ├── components/lookbook/   Lookbook.tsx (React shell) · lookbook.css
 │       ├── components/checkout/   Checkout · OrderSummary · OrderConfirmation · fields
 │       ├── components/ui/         vendored Kokonut UI receipt printer (MIT)
 │       └── lib/
-│           ├── catalog/           types · normalize · get-catalog ('use cache', API + seed fallback) · seed
-│           ├── checkout/          pure rules: test cards · order totals · validation · payment methods
+│           ├── catalog/           types · normalize · availability (stock, drops, sizes) · get-catalog
+│           │                      ('use cache', API + seed fallback) · seed
+│           ├── checkout/          rules: test cards · order totals · validation · payment methods · order requests
 │           ├── lookbook/          engine + feature modules (hotspots, panels, cursor, lens, …)
 │           │                      pure modules: layout · money · bag · search · placement · crop
 │           └── notify.ts          toasts (goey-toast)
@@ -78,18 +80,21 @@ auren (parent)
 │   └── src/
 │       ├── proxy.ts               session refresh + optimistic route protection
 │       ├── app/login · app/not-authorised
-│       ├── app/(admin)/…          dashboard · looks · looks/[id] · currencies · settings
+│       ├── app/(admin)/…          dashboard · orders · orders/[id] · stock · stock/[id] · drops ·
+│       │                          looks · looks/[id] · currencies · settings
 │       ├── components/ui/         suiss/ui registry components (vendored)
-│       ├── components/admin/      look canvas · hotspot picker · crop preview · product dialog · tables · forms
+│       ├── components/admin/      charts · orders · stock · drops · look canvas · hotspot picker ·
+│       │                          crop preview · product dialog · tables · forms
 │       └── lib/                   api/ (client, types) · supabase/ · auth/ · validation · geometry · subject (box detection) · …
 └── services/api     (submodule)   auren-api
     └── app/
         ├── main.py                app factory, CORS, error handlers
         ├── core/                  config (pydantic-settings) · security (JWT) · errors · logging
-        ├── api/routes/            public.py (health, catalog) · admin.py
+        ├── api/routes/            public.py (health, catalog, size guide) · admin.py · commerce.py
         ├── schemas/               Pydantic request/response models
-        ├── services/              catalog_service.py (business rules) · fx_rates.py (live rates)
-        ├── repositories/          base (Protocol) · memory · supabase (httpx/PostgREST)
+        ├── services/              catalog_service · order_service · stock_service · drop_service ·
+        │                          sizing (size guide) · fx_rates (live rates) · storefront_cache
+        ├── repositories/          catalog and commerce Protocols · memory · supabase (httpx/PostgREST)
         ├── storage/images.py      ImageStorage protocol · Supabase Storage · local (memory mode)
         └── data/seed_catalog.json seed source of truth
 ```
@@ -112,8 +117,11 @@ flowchart TB
 ```
 
 - **Routes** translate HTTP ⇄ schemas and depend on `require_admin`.
-- **Services** own rules (slug uniqueness, reorder semantics, publish filtering).
-- **Repositories** own persistence; selected by `DATA_BACKEND=memory|supabase`.
+- **Services** own rules (slug uniqueness, reorder semantics, publish filtering, order
+  pricing, drop windows, order statuses, sizes per category).
+- **Repositories** own persistence; selected by `DATA_BACKEND=memory|supabase`. What must be
+  atomic (placing or cancelling an order, receiving or writing off stock) is one database
+  function call, and the memory backend mirrors it.
 - Storefront: React shell → engine → pure modules. Admin: pages → domain components →
   `api-client` → API.
 
@@ -129,7 +137,7 @@ sequenceDiagram
   participant DB as Postgres
   B->>SF: GET /
   SF->>API: GET /v1/catalog (cached under the catalog tag)
-  API->>DB: select published looks + products, active currencies, settings
+  API->>DB: select published looks + products, active currencies, settings, stock levels, drops
   DB-->>API: rows
   API-->>SF: Catalog JSON
   SF-->>B: HTML shell + catalog props
@@ -159,13 +167,61 @@ The rates are cached in the API process. On a failure the API serves the last go
 snapshot, or the stored rates, and retries after 5 minutes. Live rates are never written to
 the database. Rationale: [ADR-0006](ADR/0006-live-exchange-rates.md).
 
-### 5.1b Checkout (demo) — Implemented · Verified
+### 5.1b Checkout and orders — Implemented · Verified (local)
 
 The bag drawer's **Checkout** asks the engine to navigate (`router.push("/checkout")`).
 `/checkout` is a server page that reads the same cached catalog. The client form reads the
-bag and currency from `localStorage` and computes totals from catalog prices. Confirming
-runs a simulated step, clears the bag and prints a receipt. No request leaves the browser,
-and card details (test numbers only) stay in component state.
+bag and currency from `localStorage` and computes totals from catalog prices. Card details
+(test numbers only) stay in component state and are never sent.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant SF as Storefront (server)
+  participant API
+  participant DB as Postgres
+  B->>SF: POST /api/orders (lines, contact, total seen, idempotency key)
+  SF->>API: POST /v1/orders (known fields only, 12 s limit)
+  API->>API: price from the catalog, check sizes, drop windows and limits, compare the total
+  API->>DB: place_order() in one transaction
+  DB->>DB: lock products, take the oldest lots first, write the ledger
+  DB-->>API: order id, or insufficient_stock
+  API-->>SF: 201 number · 409 reason
+  SF->>SF: expire the catalog tag (a sale, or a refusal that proves it stale)
+  SF-->>B: number, or the reason
+  B->>B: receipt, or a fix ("Change to 1", "Remove") with fresh stock
+```
+
+- **Retries:** the same key returns the first order. After a timeout the storefront says the
+  order is unconfirmed, and trying again is safe.
+- **Concurrency:** products are locked in id order, so two orders cannot deadlock or both
+  take the last unit.
+
+### 5.1c Stock, drops and order handling — Implemented · Verified (local)
+
+```mermaid
+stateDiagram-v2
+  [*] --> new: place_order (stock out)
+  new --> packed
+  packed --> shipped: delivery
+  packed --> delivered: pickup
+  shipped --> delivered
+  new --> cancelled
+  packed --> cancelled
+  shipped --> cancelled
+  cancelled --> [*]: units back in their lots
+  delivered --> [*]
+```
+
+- **Lots.** Each delivery adds a lot per size with its unit cost and arrival time. Sales and
+  write-offs consume the oldest first, which gives every order line its cost.
+- **Tracking.** A product is limited by stock only after its first delivery.
+- **Drops.** A time window over a set of products, checked by the API's clock when an order
+  is placed. The storefront counts down with the browser's clock.
+- **Status changes** name the status the admin was looking at. If it has changed, the API
+  answers 409 `order_changed`.
+
+Rationale: [ADR-0008](ADR/0008-saved-orders-fifo-stock-timed-drops.md).
 
 ### 5.2 Admin write — Implemented · Verified
 
@@ -236,7 +292,40 @@ erDiagram
     text composition
     text fit_care
     text_array sizes
+    text category
+    bool track_stock
+    uuid drop_id FK
     bool is_published
+  }
+  DROPS ||--o{ PRODUCTS : releases
+  DROPS {
+    uuid id PK
+    text name
+    timestamptz starts_at
+    timestamptz ends_at
+    smallint max_per_order
+  }
+  PRODUCTS ||--o{ STOCK_LOTS : "received in"
+  STOCK_LOTS {
+    uuid id PK
+    uuid product_id FK
+    text size
+    int quantity_received
+    int quantity_remaining
+    numeric unit_cost_usd
+    timestamptz received_at
+  }
+  STOCK_LOTS ||--o{ STOCK_MOVEMENTS : "changed by"
+  ORDERS ||--|{ ORDER_ITEMS : contains
+  ORDERS ||--|{ ORDER_EVENTS : history
+  PRODUCTS |o--o{ ORDER_ITEMS : "snapshot of"
+  ORDER_ITEMS |o--o{ STOCK_MOVEMENTS : "took units by"
+  ORDERS {
+    uuid id PK
+    text number UK
+    uuid idempotency_key UK
+    text status
+    numeric total_usd
   }
   CURRENCIES {
     text code PK
@@ -268,6 +357,8 @@ Full column definitions, constraints, functions and policies:
 | GET | `/` (HTML documentation page) | public |
 | GET | `/health` | public |
 | GET | `/v1/catalog` | public |
+| GET | `/v1/size-guide` | public |
+| POST | `/v1/orders` | public |
 | GET | `/v1/admin/me` | admin |
 | GET/POST | `/v1/admin/looks` | admin |
 | GET/PATCH/DELETE | `/v1/admin/looks/{look_id}` | admin |
@@ -277,6 +368,11 @@ Full column definitions, constraints, functions and policies:
 | GET | `/v1/admin/currencies` · PUT `/v1/admin/currencies/{code}` | admin |
 | GET/PATCH | `/v1/admin/settings` | admin |
 | POST | `/v1/admin/uploads` | admin |
+| GET | `/v1/admin/orders` · `/v1/admin/orders/stats` · `/v1/admin/orders/{order_id}` | admin |
+| POST | `/v1/admin/orders/{order_id}/status` | admin |
+| GET | `/v1/admin/stock` · `/v1/admin/stock/activity` · `/v1/admin/stock/{product_id}` | admin |
+| POST | `/v1/admin/stock/{product_id}/receipts` · `/v1/admin/stock/{product_id}/write-offs` | admin |
+| GET/POST | `/v1/admin/drops` · PUT/DELETE `/v1/admin/drops/{drop_id}` | admin |
 
 The full contract, with error codes and models, is in [API_SPEC.md](API_SPEC.md).
 `GET /` serves a static documentation page of the public contract in every environment.
@@ -296,6 +392,11 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
   `/not-authorised`. This only gates navigation; **authorisation is enforced by the API**.
 - RLS: anon/authenticated may `select` published looks/products, active currencies and
   settings; no insert/update/delete policies exist, so only the service role writes.
+- Orders, stock and drops have RLS on, **no policies and no privileges** for the browser
+  roles. Orders hold personal data, so only the API's service role can read them.
+- `POST /v1/orders` is public. It accepts known fields only, and its answer holds no personal
+  data, so replaying a key reveals none. It has no rate limit of its own; a Vercel Firewall
+  rule is **Proposed**.
 
 ## 9. Caching strategy — Implemented · Verified
 
@@ -305,6 +406,8 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
   `revalidateTag("catalog", { expire: 0 })`. The next page load fetches the current
   catalog; later ones are cache hits. Verified locally with a production build: an edit
   showed on the very next request.
+- **After an order.** The storefront's `POST /api/orders` expires the same tag after a sale,
+  and after a refusal that proves the cached stock wrong, so stock shows without waiting.
 - **Fallback.** `cacheLife({ stale: 300, revalidate: 15, expire: 300 })`: refreshed in the
   background after 15 s, never older than 5 minutes. 300 s is the shortest expiry that
   keeps the page prerendered.
@@ -340,7 +443,11 @@ or configuration. FastAPI also serves OpenAPI at `/docs` (disabled when
 - The admin's API client times out after 20 s and shows every failure as a toast or an
   inline field error.
 - `PUT /currencies/{code}` and `PATCH` endpoints are idempotent; `POST` creates are not
-  retried automatically.
+  retried automatically. `POST /v1/orders` is idempotent per `idempotency_key`.
+- Business conflicts answer 409 with `details.reason` (for example `insufficient_stock`), so
+  clients never parse messages.
+- If stock or drops cannot be read, `GET /v1/catalog` is still served without them. Placing an
+  order checks both again.
 
 ## 12. Observability — Implemented
 
@@ -358,7 +465,7 @@ server-side. Metrics/tracing are out of MVP scope.
 | Storefront logic | Vitest on pure modules (layout, money, bag, search, placement, crop, format, catalog normalisation, checkout cards/order/validation/payment methods) and DOM helpers |
 | Admin logic | Vitest on validation, the API client, auth routing, geometry and helpers |
 | UI | Manual browser verification (desktop + phone) via Claude in Chrome; Playwright e2e is **Proposed** |
-| Database | The local Supabase stack applies migrations + seed (`supabase start` / `supabase db reset`); exercised through the API's Supabase backend |
+| Database | The local Supabase stack applies migrations + seed (`supabase start` / `supabase db reset`); pgTAP tests of the stock and order functions (`supabase test db`); exercised through the API's Supabase backend |
 
 See [QUALITY_GATES.md](QUALITY_GATES.md).
 
@@ -380,7 +487,7 @@ flowchart LR
   end
 
   shopper --> SF
-  SF -->|server-side GET /v1/catalog| API
+  SF -->|server-side GET /v1/catalog · POST /v1/orders| API
   admin --> AD
   AD -->|browser · CORS + CSP| API
   AD -->|browser · CSP| AUTH
@@ -432,7 +539,10 @@ images, handled by preloading, GPU-friendly transforms and blur only during tran
 | Float money in JSON | Simple client math | Must round at boundaries |
 | Free daily exchange-rate feed, applied by the API | No key, no browser request, LKR covered | Daily (not real-time) rates; the cache lives in each serverless instance |
 | API calls the storefront to refresh after admin changes | Edits show on the next page load while pages stay cached | One shared secret pair; each admin write waits for the refresh call (≤ 3 s) |
-| Demo checkout without an order backend | Full UI flow with no payment or personal-data handling | Orders are not stored; payments beyond test cards, cash and pickup are listed as under development |
+| Stock logic in database functions | Atomic, cannot oversell, real FIFO cost | Business logic in two languages; pgTAP tests needed besides pytest |
+| Orders in payment test mode | The whole order flow works without handling cards | No money is taken; other providers are listed as under development |
+| Stock taken at order time, not when added to the bag | No reservations to expire, nobody can block a drop | A shopper can lose the last unit at checkout |
+| Size chart computed in the API | No external dependency, no extra request | Approximate: makers cut lasts differently |
 
 ## 17. Risks
 
@@ -447,3 +557,4 @@ See [PRD §16](PRD.md#16-risks).
 - [ADR-0005 — Vercel and Supabase Cloud hosting on custom domains](ADR/0005-vercel-and-supabase-hosting.md)
 - [ADR-0006 — Live exchange rates from a free, keyless daily feed](ADR/0006-live-exchange-rates.md)
 - [ADR-0007 — On-demand storefront refresh after admin changes](ADR/0007-on-demand-storefront-refresh.md)
+- [ADR-0008 — Saved orders, FIFO stock and timed drops](ADR/0008-saved-orders-fifo-stock-timed-drops.md)

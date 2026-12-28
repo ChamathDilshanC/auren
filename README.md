@@ -8,13 +8,15 @@ hotspot tags on every garment. Visitors browse with a masked wipe transition, pi
 from hover tags, open quick views, build a bag, search the archive and switch currencies.
 Prices show in Sri Lankan rupees (LKR) by default, converted at the day's live exchange
 rate. The bag leads to a white checkout page with delivery, payment and a printed receipt.
-Store operators manage everything the storefront shows from the admin panel.
+Store operators manage everything the storefront shows from the admin panel, along with
+orders, first-in-first-out stock and timed drops.
 
 > **Status:** platform MVP implemented and verified (2026-12-25) and deployed on Vercel
 > and Supabase Cloud (2026-12-28, [ADR-0005](docs/ADR/0005-vercel-and-supabase-hosting.md)).
-> Checkout is a demo: it accepts test cards only, plus cash on delivery and store pickup.
-> No payment is taken and no order is stored. Koko, Payzy and Mintpay are shown as
-> "under development" (see the [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
+> Orders are saved and take stock, but payments run in **test mode**: the checkout accepts
+> test cards only, plus cash on delivery and store pickup, and no money is taken. Koko, Payzy
+> and Mintpay are shown as "under development" (see the
+> [PRD roadmap](docs/PRD.md#20-phased-roadmap)).
 
 | Live | URL |
 |---|---|
@@ -31,7 +33,7 @@ Store operators manage everything the storefront shows from the admin panel.
 | API | `services/api` | `auren-api` | FastAPI · Pydantic v2 · httpx · PyJWT | Implemented · Verified |
 | Database | `supabase/` | this repo | Supabase Postgres · Auth · Storage | Implemented · Verified |
 
-The storefront reads one public catalog endpoint; the admin authenticates with Supabase
+The storefront reads one public catalog endpoint and places orders through another; the admin authenticates with Supabase
 and writes only through the API, which alone holds the service-role key. Browsers may
 reach the API only from the storefront and admin domains, and every app sends a
 Content-Security-Policy and refuses framing. The API applies the day's exchange rates from
@@ -50,7 +52,7 @@ auren/
 ├── scripts/
 │   ├── check-docs.mjs         relative-link checker for Markdown
 │   └── create-admin-user.mjs  creates or promotes a Supabase admin user
-├── supabase/                  Supabase CLI project: config (ports 554xx), migrations, seed
+├── supabase/                  Supabase CLI project: config (ports 554xx), migrations, seed, tests
 ├── apps/storefront/           submodule → auren-storefront (lookbook, port 3000)
 ├── apps/admin/                submodule → auren-admin (admin panel, port 3001)
 └── services/api/              submodule → auren-api (FastAPI, port 8000)
@@ -81,7 +83,7 @@ catalog, and the storefront alone renders its bundled seed.
 | API | `uv run uvicorn app.main:create_app --factory --reload --port 8000` | `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` |
 | Storefront | `pnpm dev` (http://localhost:3000) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
 | Admin | `pnpm dev` (http://localhost:3001) | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
-| Parent | — | `node scripts/check-docs.mjs` |
+| Parent | — | `node scripts/check-docs.mjs`; `supabase test db` after a schema change |
 
 ## Documentation
 

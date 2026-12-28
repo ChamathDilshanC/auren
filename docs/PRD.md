@@ -18,13 +18,15 @@ interactive techwear lookbook**. Each slide is one invented collaboration "look"
 seamless studio floor, a giant pale wordmark behind them, and frosted, shoppable
 hotspot tags pointing at each garment. Visitors browse looks with a masked wipe
 transition, pick sizes straight from hover tags, open a quick-view drawer, build a
-bag, search the archive, switch currencies (LKR by default, at live daily rates) and go
-through a demo checkout that ends with a printed receipt.
+bag, search the archive, switch currencies (LKR by default, at live daily rates) and order
+through a test-mode checkout that ends with a printed receipt. Stock, shoe sizes and timed
+drops decide what can be bought.
 
 An **admin panel** gives the store operator full control of what the storefront
 shows: looks, their order and publication, cut-out images, the subject bounding box
 that drives figure layout, every garment with its hotspot position, tag side, price,
-colour swatches, crop zoom and copy, plus currencies and store settings.
+colour swatches, crop zoom and copy, plus currencies and store settings. It also runs the
+shop: orders, first-in-first-out stock and drops, with charts.
 
 ## 2. Problem statement
 
@@ -58,10 +60,10 @@ publish a new collaboration in minutes without touching code.
 
 **Non-goals (current phase)**
 
-- Real payment, order management or invoicing. The checkout (FR-025–FR-028) is a
-  **demo**: it takes test cards only, stores no order and charges nothing.
+- Real payment or invoicing. Orders are saved and handled in the admin (FR-040), but the
+  checkout runs in **test mode**: it takes test cards only and charges nothing.
 - Customer accounts — "Account" in the nav is a placeholder link.
-- Inventory/stock tracking, discounts, taxes, shipping carriers.
+- Emails to customers, discounts, taxes, shipping carriers, returns after delivery.
 - Internationalised copy (documentation and UI are English).
 - A Brand Book (opt-in only, [AGENTS.md §25](../AGENTS.md#25-brand-book--explicit-opt-in-only)).
 
@@ -76,9 +78,9 @@ five reference looks and twelve garments.
 
 | Role | Can | Cannot |
 |---|---|---|
-| Anonymous visitor | Read **published** looks/products, active currencies, store settings (via API `GET /v1/catalog`); keep a bag in their own browser | Write anything server-side |
+| Anonymous visitor | Read **published** looks/products, active currencies, store settings (via API `GET /v1/catalog`); keep a bag in their own browser; place an order | Read any order, or write anything else server-side |
 | Authenticated non-admin | Same as anonymous | Use any admin endpoint (API returns 403) |
-| Admin (`app_metadata.role = "admin"`) | All admin endpoints: CRUD looks/products, upload images, edit currencies and settings | Change auth/roles through the panel (granting admin is a documented SQL/CLI step) |
+| Admin (`app_metadata.role = "admin"`) | All admin endpoints: CRUD looks/products, upload images, edit currencies and settings, handle orders, stock and drops | Change auth/roles through the panel (granting admin is a documented SQL/CLI step) |
 | API service (service-role key) | Full database and storage access on behalf of verified admins | Be reached by browsers with its key (key never leaves the server) |
 
 ## 8. Storefront functional requirements
@@ -93,10 +95,10 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-004 | Signature slide transition (1150 ms): coincident clip-path wipes, figure transforms + blur, seam hairline with "02 — VESPER" label; no opacity fades | P0 | Implemented · Verified |
 | FR-005 | Navigation by arrows, ←/→ keys, dots, wheel (> 18 delta, 1.3 s lock), index overlay and drag (> 70 px, figure follows at 0.35×, spring-back); wraps around | P0 | Implemented · Verified |
 | FR-006 | Slide counter with two digit reels, "/05" total and progress line `scaleX(n/total)` | P1 | Implemented · Verified |
-| FR-007 | Info block (collab, season, "This look N positions", size range, look total) with line-masked swaps; "+" adds every item in size M, 220 ms apart | P0 | Implemented · Verified |
+| FR-007 | Info block (collab, season, "This look N positions", size range, look total) with line-masked swaps; "+" adds every available item in size M (or the closest available size), 220 ms apart, then opens the quick view of a shoe so the shopper picks its size; a drop adds a line with its name and countdown | P0 | Implemented · Verified |
 | FR-008 | Collab mark (bottom-right) with clip-path wipe swap | P2 | Implemented · Verified |
 | FR-009 | Hint row with "Drag to browse", five dot buttons, "Hold to zoom" | P1 | Implemented · Verified |
-| FR-010 | Hotspots: pinging dot, leg, frosted tag (name, blue price, caret); hover reveals S/M/L/XL chips; chip adds to bag; tag click opens quick view; staged in/out animations; tags flip/shift to stay on screen | P0 | Implemented · Verified |
+| FR-010 | Hotspots: pinging dot, leg, frosted tag (name, blue price, caret); hover reveals the product's size chips (sold-out sizes struck through and disabled); a drop's countdown or "Sold out" under the price; chip adds to bag; tag click opens quick view; staged in/out animations; tags flip/shift to stay on screen | P0 | Implemented · Verified |
 | FR-011 | Quick-view drawer: close-up crop with zoom-in and slow pan, code line, name, price, description, colour swatches (flash on change), size grid, add button (shake + "Select a size" without size; blue sweep + "Added ✓" with size), accordion (Composition, Fit & care, Shipping) | P0 | Implemented · Verified |
 | FR-012 | Fly-to-bag: 120×150 crop clone arcs to the Bag label (950 ms); bag count rolls; success toast "Added — <name>, <size>" for 2.2 s (goey-toast, bottom centre, clear of the hint row) | P0 | Implemented · Verified |
 | FR-013 | Bag drawer: rows with thumbnail, meta, quantity −/+, line price, Remove (collapse + slide); empty state; subtotal, shipping (free over threshold, otherwise flat fee — both admin-set), total, "Checkout →" to `/checkout`; bag persists in `localStorage` | P0 | Implemented · Verified |
@@ -113,8 +115,9 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Implemented |
 | FR-025 | Checkout page `/checkout` (demo, `noindex`): delivery (admin fee, free over threshold) or store pickup (free); contact and shipping address validated on submit, then live; first invalid field focused; order summary with thumbnails, currency switch, savings and the rate source. From 1100 px the whole checkout fits one screen (details, payment, summary with the pay button), roomy on tall screens and compact on short ones; sticky summary with the pay button from 900 px; below that a collapsible summary and a fixed pay bar | P0 | Implemented · Verified |
 | FR-026 | Payment methods: card in **test mode** (allowlisted test numbers only, "Use test card" fills one; Visa, Mastercard and Amex logos), cash on delivery, pay at pickup; Koko, Mintpay and Payzy (buy now, pay later) and Apple Pay, Google Pay and PayPal shown with their official logos as **under development**; coupon field is a placeholder | P0 | Implemented · Verified |
-| FR-027 | Confirm: simulated 1.4 s step with a progress toast, bag cleared (in every tab), card fields cleared; confirmation with order number and a printed, tear-off receipt; no request leaves the browser | P0 | Implemented · Verified |
+| FR-027 | Confirm: the order is saved through the API with a progress toast (never with card data), then the bag is cleared (in every tab) and the card fields are emptied; confirmation with the order number and a printed, tear-off receipt. A refusal names the piece, refreshes the stock and offers "Change to n" or "Remove"; an unclear outcome is reported as unconfirmed, and a retry cannot order twice | P0 | Implemented · Verified (local end to end) |
 | FR-028 | Toasts for the lookbook and checkout through goey-toast (success, info, error, progress), announced to screen readers | P1 | Implemented · Verified |
+| FR-029 | What can be bought: sold-out sizes disabled, "Only n left" from 3 units, quantities stop at the stock (at most 10 per line); a drop counts down, unlocks by itself, ends and limits units per order; shoes use EU sizes with a UK / US / foot-length guide and never get a default size | P0 | Implemented · Verified (local) |
 
 ### Storefront acceptance criteria (selected)
 
@@ -139,6 +142,11 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
   are accepted"; `4242 4242 4242 4242` with a future date and 3 digits is accepted.
 - **AC-027** After confirming, the bag count is 0 and the receipt shows the order number,
   lines, totals and the payment method.
+- **AC-029** With one unit left of a size, a bag holding two is refused at checkout without
+  saving anything; "Change to 1" lets the order through. Sending the same order twice places
+  it once.
+- **AC-030a** Before a drop starts, its pieces show "Drops in …" and cannot be added. At the
+  start time they unlock without a reload.
 - **AC-022** At 390 px wide, Account, Fullscreen and the collab mark are hidden and the
   info block spans the bottom with 16 px margins.
 
@@ -147,13 +155,16 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
 | FR-030 | Email/password sign-in with Supabase Auth; session refreshed server-side; signed-out users redirected to `/login`; non-admin users see an "not authorised" state | P0 | Implemented · Verified |
-| FR-031 | Dashboard: counts (looks, published, products, average price) and quick links | P1 | Implemented · Verified |
+| FR-031 | Dashboard: 30 days of sales, orders to pack, sizes running out, counts (looks, products, average price) and quick links | P1 | Implemented · Verified |
 | FR-032 | Looks list: thumbnail, collab, season, product count, published toggle, move up/down ordering, create (dialog), delete (confirmation dialog) | P0 | Implemented · Verified |
 | FR-033 | Look editor: collab names, season, slug, size range as click-to-toggle size boxes (XS to XXL, at least one), published flag, image by upload or URL (natural size detected), subject bounding box set automatically from each new image (transparent cut-out or plain studio background) and re-detectable with "Detect from image", drawn visually on the image with numeric fine-tuning | P0 | Implemented · Verified |
-| FR-034 | Product editor inside a look: code (suggested for a new product: the look's existing code, otherwise the collaboration initials and the next number after the store's highest, for example `AA 12`), title, USD price, hotspot placed by clicking/dragging on the image (in the product dialog too, with the quick-view frame outlined), tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, sizes as click-to-toggle boxes (pre-set from the look's size range), published flag, ordering, delete with confirmation. The product dialog uses the screen width (two columns from 768 px, three from 1280 px) so it needs no scrolling from 1280 × 720 | P0 | Implemented · Verified |
+| FR-034 | Product editor inside a look: code (suggested for a new product: the look's existing code, otherwise the collaboration initials and the next number after the store's highest, for example `AA 12`), title, USD price, hotspot placed by clicking/dragging on the image (in the product dialog too, with the quick-view frame outlined), tag side, colour name, swatches (colour pickers), crop zoom with live crop preview, description, composition, fit & care, a category that decides the sizes on offer (letters, EU 36–47 for footwear, "One size" for accessories), sizes as click-to-toggle boxes (pre-set from the look's size range), a live preview, published flag, ordering, delete with confirmation. The product dialog uses the screen width (two columns from 768 px, three from 1280 px) so it needs no scrolling from 1280 × 720 | P0 | Implemented · Verified |
 | FR-035 | Currencies: symbol, rate vs USD, decimals, active flag, sort order; the default currency is marked and stays active; with live rates on, each row shows the live rate the storefront uses | P1 | Implemented · Verified (live-rate and default additions: Vitest only, browser pending) |
 | FR-036 | Settings: store name, free-shipping threshold (USD), flat shipping fee (USD), shipping note shown in the quick-view accordion, default currency (active only), live-exchange-rates switch | P1 | Implemented · Verified (new fields: Vitest only, browser pending) |
 | FR-037 | Every save surfaces success/error feedback; destructive actions require a suiss/ui confirmation dialog; forms validate before submitting | P0 | Implemented · Verified |
+| FR-040 | Orders: revenue, orders, average order and profit for 7, 30 or 90 days with charts (suiss/ui); list with status filter, search and paging; order page with lines, FIFO cost, profit, customer, history, next status and cancel (units return to stock) | P0 | Implemented · Verified (local) |
+| FR-041 | Stock: units per size with low (≤ 3) and sold-out markers and stock value; receive a delivery (several sizes, unit cost, arrival time); write off with a reason; the first-in-first-out queue; movement history; units in and out per day | P0 | Implemented · Verified (local) |
+| FR-042 | Drops: name, note, start, optional end, limit per order and the products released; state (upcoming, live, ended) shown; deleting a drop puts its products on sale | P0 | Implemented · Verified (local) |
 
 ### Admin acceptance criteria (selected)
 
@@ -174,6 +185,11 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
   shows "Choose at least one size". A new product in a look whose products carry
   `AK 07` is suggested the same code.
 
+- **AC-040** Cancelling an order returns each unit to the lot it came from and removes the
+  order from revenue. Two admins acting on the same order: the second is told it changed.
+- **AC-041** With lots of 5 at $40 and 5 at $50, selling 6 costs 5 × 40 + 1 × 50 = $250.
+- **AC-042** Choosing Footwear offers EU sizes only; the API refuses `M` for a shoe (`422`).
+
 ## 10. API and data requirements
 
 | ID | Requirement | Priority | Status |
@@ -186,6 +202,9 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-060 | Postgres schema with PK/FK/unique/check constraints, `updated_at` triggers, indexes for ordering, RLS enabled on every table with public read of published content only | P0 | Implemented · Verified |
 | FR-055 | With `live_exchange_rates` on, `GET /v1/catalog` converts with the day's market rate (free, keyless feed, cached 1 h, stored rates as fallback) and reports `exchange_rates` (`live` + date, or `stored`) | P0 | Implemented · Verified (local) |
 | FR-056 | `store_settings.default_currency` must be an active currency; the default cannot be deactivated (`422`) | P1 | Implemented · Verified |
+| FR-057 | `POST /v1/orders` prices the order from the catalog, is idempotent per key, accepts no card data and refuses with a reason (`409`); orders, stock and drops have admin endpoints | P0 | Implemented · Verified |
+| FR-058 | `GET /v1/size-guide` and the catalog carry the sizes per category and the footwear chart, computed in the API | P1 | Implemented · Verified |
+| FR-062 | Orders, stock lots and the movement ledger change only through atomic, first-in-first-out database functions; browser roles have no access to them | P0 | Implemented · Verified (local, pgTAP) |
 | FR-061 | Seed with the five reference looks, twelve garments, five currencies (LKR default) and default settings | P0 | Implemented · Verified |
 
 ## 11. User workflows
@@ -199,7 +218,8 @@ flowchart LR
   B -->|click tag| QV[Quick view] -->|size + Add| BAG
   B -->|search / index| PICK[Pick piece or look] --> QV
   BAG --> BD[Bag drawer] --> CO[Checkout: delivery or pickup, contact, payment]
-  CO -->|confirm| OK[Confirmation + receipt]
+  CO -->|confirm| OK[Order saved, confirmation + receipt]
+  CO -->|sold out, price changed, drop over| FIX[Reason + one-click fix] --> CO
 ```
 
 ```mermaid
@@ -210,13 +230,22 @@ flowchart LR
   E -->|add product, click image to place hotspot| E
   E -->|publish| S[Storefront shows look after revalidation]
   D --> C[Currencies] & ST[Settings]
+  D --> OR[Orders] -->|pack, ship, deliver or cancel| OR
+  D --> SK[Stock] -->|receive, write off| SK
+  D --> DR[Drops] -->|schedule products| S
 ```
 
 ## 12. Edge cases
 
 - No published looks → storefront shows an empty-state message instead of the stage.
 - A look with zero products → info shows "This look 0 positions", total 0, "+" disabled.
-- A product without size "M" → the "+" button adds its first listed size.
+- A product without size "M", or with "M" sold out → the "+" button adds the closest
+  available size. Shoes are never added without a chosen size.
+- A size removed from a product while in a bag → dropped from the bag on load.
+- Stock or drops cannot be read → the catalog is served without them; placing an order still
+  checks both.
+- Units left in a size the product no longer offers → still listed on the stock page.
+- A product deleted after it was sold → the order keeps its code, title, colour and price.
 - Images failing to load → loader proceeds after a timeout; the figure area stays empty.
 - Unknown product IDs in a persisted bag (product deleted) → silently dropped on load.
 - Inactive currency persisted as preference → falls back to the store default, then USD.
@@ -269,6 +298,9 @@ Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at `images.hig
 | Float money in transport | Rounding drift | Prices stored `numeric(10,2)`; rounded to 2 decimals at API boundary; totals computed per render |
 | Free exchange-rate feed disappears or changes | Prices fall back to stored rates | Two fixed hosts, cached snapshot, stored rates editable in the admin ([ADR-0006](ADR/0006-live-exchange-rates.md)) |
 
+| Public order endpoint without a rate limit | A bot could take stock with false orders | Recommended: a Vercel Firewall rate-limit rule on `POST /v1/orders` and `/api/orders`; cancelling returns the units |
+| Orders hold personal data | Privacy obligations | Service role only, no personal data in logs; retention is open (OQ-6) |
+
 ## 17. Assumptions
 
 - Operators are few and trusted; role management happens outside the panel.
@@ -278,7 +310,7 @@ Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at `images.hig
 
 ## 18. Open questions
 
-- OQ-1 Payment provider and real checkout scope. The demo lists Koko, Mintpay, Payzy
+- OQ-1 Payment provider and real payments. The checkout lists Koko, Mintpay, Payzy
   and wallets as under development; choosing and integrating real providers is open.
 - OQ-2 What "Account" should do (customer accounts are out of scope today).
 - OQ-3 Production hosting. **Resolved 2026-12-28:** Vercel for all three applications
@@ -288,6 +320,9 @@ Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at `images.hig
 - OQ-5 Live FX rates vs manual rates. **Resolved 2026-12-28:** live daily rates applied by
   the API, stored rates as the fallback, switchable in Settings
   ([ADR-0006](ADR/0006-live-exchange-rates.md)).
+- OQ-6 How long orders and their personal data are kept, and how a customer asks for
+  deletion.
+- OQ-7 Order emails to customers and to the store (none are sent today).
 
 ## 19. Success indicators (proposed, unmeasured)
 
@@ -301,5 +336,6 @@ Fonts *Inter Tight* (via `next/font`), five cut-out images hosted at `images.hig
 |---|---|---|
 | 0 — Governance | AGENTS/CLAUDE, documentation suite, repositories | Implemented |
 | 1 — Platform MVP | API, storefront lookbook, admin panel, schema + seed | Implemented · Verified · Deployed (2026-12-28) |
-| 2 — Commerce | Real checkout, orders, customer accounts, analytics | Proposed |
+| 2 — Commerce | Saved orders, stock, drops and sales charts | Implemented · Verified (local, 2026-12-28) |
+| 2b — Commerce | Real payments, order emails, customer accounts, analytics | Proposed |
 | 3 — Operations | Deployment pipelines, monitoring, asset CDN | Proposed (live FX implemented 2026-12-28) |

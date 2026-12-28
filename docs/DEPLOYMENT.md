@@ -80,7 +80,8 @@ with a production build (`pnpm build && pnpm start`).
 ### Reset
 
 `supabase db reset` rebuilds the local database from the migrations and the seed. It
-deletes local admin accounts too, so re-run step 3 afterwards. `supabase stop` stops the
+deletes local admin accounts, orders and stock too, so re-run step 3 afterwards.
+`supabase test db` runs the pgTAP tests of the stock and order functions; they roll back. `supabase stop` stops the
 stack.
 
 ## Production (Implemented 2026-12-28)
@@ -119,7 +120,7 @@ Values live only in Vercel. This list gives names and the non-secret values.
 | API | `STOREFRONT_REVALIDATE_URL` | `https://auren.chamathdilshan.com/api/revalidate` (production requires `https://`) |
 | API | `STOREFRONT_REVALIDATE_SECRET` | A random secret of at least 32 characters (for example `openssl rand -hex 32`), stored as a Secret. Must equal the storefront's `REVALIDATE_SECRET`. Set it together with the URL, or neither |
 | API | `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` | Optional; default `3`, at most `10` |
-| Storefront | `API_URL` | `https://api.auren.chamathdilshan.com` (server-only) |
+| Storefront | `API_URL` | `https://api.auren.chamathdilshan.com` (server-only). Needed for the catalog and for placing orders |
 | Storefront | `REVALIDATE_SECRET` | The same value as the API's `STOREFRONT_REVALIDATE_SECRET`, stored as a Secret. Unset → `POST /api/revalidate` answers 404 and edits show within the 15 s fallback |
 | Admin | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL |
 | Admin | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The **publishable** key (public by design) |
@@ -144,7 +145,7 @@ variable has to be deleted and added again.
 |---|---|---|
 | API CORS | Browser calls from the storefront and admin origins only | `CORS_ORIGINS` (API) |
 | Admin CSP `connect-src` | The admin itself, the API and Supabase | Built from `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SUPABASE_URL` at build time |
-| Storefront CSP `connect-src` | The storefront itself; the catalog is fetched on the server | `apps/storefront/src/lib/security-headers.ts` |
+| Storefront CSP `connect-src` | The storefront itself; the catalog is fetched, and orders are forwarded, on the server | `apps/storefront/src/lib/security-headers.ts` |
 | Storefront refresh | The API, holding the shared secret, may expire the storefront's cached catalog (nothing else) | `STOREFRONT_REVALIDATE_*` (API) and `REVALIDATE_SECRET` (storefront) |
 | Auth redirects | The admin origin | Supabase Auth URL configuration |
 | Framing | Nobody: every app and every API response refuses it | Each module's security headers |
@@ -175,7 +176,9 @@ curl -s -o /dev/null -D - -X OPTIONS https://api.auren.chamathdilshan.com/v1/cat
 ```
 
 Then sign in to the admin, make a small edit, and confirm it shows on the storefront's next
-page load. If it takes up to 15 seconds instead, the refresh is off or failing: check both
+page load. For the shop, check that `GET /v1/catalog` has `drops` and `size_guide`, that
+Orders, Stock and Drops open in the admin, and that a test order (test card or pickup)
+appears under Orders; cancel it afterwards. If the edit takes up to 15 seconds instead, the refresh is off or failing: check both
 secrets and `STOREFRONT_REVALIDATE_URL`, and look for `storefront revalidation` in the API
 logs. `GET /v1/catalog` should send `Cache-Control: public, max-age=0, must-revalidate`.
 
@@ -186,16 +189,33 @@ Before a release:
 - run every module's quality gates;
 - check the Supabase security advisors;
 - review the `look-images` bucket limits;
-- apply any new migration with `supabase link` and `supabase db push`, after review. Never
-  edit an applied migration.
+- apply any new migration with `supabase link` and `supabase db push --remote`, after review
+  and a `--dry-run`. Without `--remote`, version 3 of the CLI targets the local database.
+  Never edit an applied migration.
 
 `20261228062412_lkr_default_currency_live_rates.sql` adds LKR and the
 `default_currency` and `live_exchange_rates` settings. It only adds rows and columns, so it
 is safe to apply after the code deploys. Until it is applied, the API serves its model
 defaults (USD, live rates on), and the admin cannot save the two new settings. After
 `supabase db push`, check that `GET /v1/catalog` returns `"default_currency": "LKR"` and an
-`exchange_rates` object.
+`exchange_rates` object. Applied to production on 2026-12-28.
+
+**Orders, stock and drops ([ADR-0008](ADR/0008-saved-orders-fifo-stock-timed-drops.md)):**
+the order matters.
+
+1. `supabase db push --remote --dry-run --skip-vault`, then the same without `--dry-run`, for
+   `20261228133759_product_categories.sql` and `20261228133802_stock_orders_drops.sql`. The
+   running applications ignore the new tables and columns. One change is visible at once:
+   footwear that carried letter sizes is sold in EU 40–45 instead.
+2. Merge and deploy the API, then the admin and the storefront. Before step 1 the new API
+   still serves the catalog, but it cannot save orders or products.
+3. In the admin, check each product's category (it was guessed from the title) and the sizes
+   of the shoes. Then receive the first deliveries: a product is limited by stock only after
+   its first one.
+4. **Recommended before real trading:** a Vercel Firewall rate-limit rule for
+   `POST /v1/orders` on the API and `POST /api/orders` on the storefront. Both are public.
 
 **Open Questions:**
+- how long orders, which hold personal data, are kept;
 - redirecting the `*.vercel.app` aliases to the custom domains;
 - lowering the admin's client-side upload limit (10 MB) to the API's 4 MB on Vercel.

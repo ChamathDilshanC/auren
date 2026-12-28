@@ -4,18 +4,19 @@ AUREN stores its catalog in Supabase Postgres. The schema is defined by the migr
 [`supabase/migrations/`](../supabase/migrations/). The seed data is
 [`supabase/seed.sql`](../supabase/seed.sql), generated from the API's
 `app/data/seed_catalog.json` (never edit it by hand). This document describes the
-schema after both migrations:
+schema after all migrations:
 
 | Migration | Adds |
 |---|---|
 | `20261224000000_catalog_schema.sql` | Tables, constraints, triggers, the reorder function, RLS and the image bucket |
 | `20261228062412_lkr_default_currency_live_rates.sql` | The LKR currency, `store_settings.default_currency` (set to LKR) and `store_settings.live_exchange_rates` |
+| `20261228133759_product_categories.sql` | `products.category` (existing products are categorised from their titles), up to 16 sizes, and EU 40–45 for footwear that carried letter sizes |
+| `20261228133802_stock_orders_drops.sql` | Drops, orders, stock lots and the movement ledger, the `stock_levels` view, the functions that change them, `products.drop_id` and `products.track_stock` |
 
-Status: the first migration and its seed are **Implemented · Verified**: they were
-applied to the local Supabase stack and exercised through the API's Supabase backend, the
-admin and the storefront on 2026-12-25. The second migration is **Implemented**. It has not
-yet been applied to a local stack (Docker was off), nor to production; production needs the
-maintainer's approval.
+Status: **Implemented · Verified** on the local Supabase stack through the API's Supabase
+backend, the admin and the storefront. The first two migrations also run in production. The
+two `202612281337…`/`202612281338…` migrations were verified locally on 2026-12-28 (pgTAP,
+API end-to-end run, browser); production needs the maintainer's approval before each push.
 
 ## Entity relationships
 
@@ -56,7 +57,85 @@ erDiagram
     text composition
     text fit_care
     text_array sizes
+    text category
+    boolean track_stock
+    uuid drop_id FK
     boolean is_published
+  }
+  drops |o--o{ products : "releases (on delete set null)"
+  drops {
+    uuid id PK
+    text name
+    text note
+    timestamptz starts_at
+    timestamptz ends_at
+    smallint max_per_order
+  }
+  products ||--o{ stock_lots : "received in"
+  stock_lots {
+    uuid id PK
+    bigint seq
+    uuid product_id FK
+    text size
+    integer quantity_received
+    integer quantity_remaining
+    numeric unit_cost_usd
+    timestamptz received_at
+    text note
+  }
+  stock_lots |o--o{ stock_movements : "changed by"
+  products |o--o{ stock_movements : "ledger of"
+  order_items |o--o{ stock_movements : "caused"
+  stock_movements {
+    bigint id PK
+    uuid product_id FK
+    uuid lot_id FK
+    uuid order_item_id FK
+    text size
+    text kind
+    integer quantity
+    numeric unit_cost_usd
+    text note
+  }
+  orders ||--|{ order_items : "has (on delete cascade)"
+  orders ||--|{ order_events : "history"
+  products |o--o{ order_items : "sold as (on delete set null)"
+  orders {
+    uuid id PK
+    text number UK
+    uuid idempotency_key UK
+    text status
+    text fulfilment
+    text payment_method
+    text customer_name
+    text email
+    text phone
+    text currency_code
+    numeric currency_rate
+    integer units
+    numeric subtotal_usd
+    numeric delivery_usd
+    numeric total_usd
+  }
+  order_items {
+    uuid id PK
+    uuid order_id FK
+    uuid product_id FK
+    smallint line_no
+    text code
+    text title
+    text colour_name
+    text size
+    integer quantity
+    numeric unit_price_usd
+    numeric cost_usd
+  }
+  order_events {
+    bigint id PK
+    uuid order_id FK
+    text status
+    text note
+    text actor
   }
   currencies ||--o{ store_settings : "is the default of"
   currencies {
@@ -78,8 +157,9 @@ erDiagram
   }
 ```
 
-Every table also has `created_at` and `updated_at` (`timestamptz`). A `before update`
-trigger (`set_updated_at`) maintains `updated_at` whichever client writes the row.
+Catalog tables, `drops` and `orders` also have `created_at` and `updated_at` (`timestamptz`).
+A `before update` trigger (`set_updated_at`) maintains `updated_at` whichever client writes the
+row. `stock_lots`, `stock_movements` and `order_events` have `created_at` only.
 
 ## Tables
 
@@ -114,11 +194,15 @@ Index: `looks_sort_order_idx (sort_order, id)`.
 | `swatches` | `text[]` | ≤ 8 values, each `#RRGGBB` |
 | `crop_zoom` | `numeric(4,2)` | 1–6, default 2.6 |
 | `description`, `composition`, `fit_care` | `text` | ≤ 800 chars |
-| `sizes` | `text[]` | 1–8 labels, default `{S,M,L,XL}` |
+| `sizes` | `text[]` | 1–16 labels, default `{S,M,L,XL}`. The API checks them against the category |
+| `category` | `text` | `outerwear`, `tops`, `dresses`, `bottoms`, `footwear` or `accessories`; default `tops` |
+| `track_stock` | `boolean` | default `false` (always available); the first delivery turns it on |
+| `drop_id` | `uuid` | FK → `drops.id`, `on delete set null` |
 | `is_published` | `boolean` | default `true` |
 
 Index: `products_look_sort_idx (look_id, sort_order, id)`. It serves both the foreign-key
-lookup and the per-look ordering of every catalog read.
+lookup and the per-look ordering of every catalog read. `products_drop_id_idx` covers the drop
+foreign key (rows with a drop only).
 
 ### `currencies`: display currencies
 
@@ -154,17 +238,68 @@ The default currency must also be **active**. A foreign key cannot express that,
 enforces it: it rejects an inactive default and refuses to deactivate the default currency
 (both `422`).
 
+### `drops`: timed releases
+
+| Column | Type | Constraint |
+|---|---|---|
+| `name`, `note` | `text` | 1–60 chars · ≤ 300 chars |
+| `starts_at`, `ends_at` | `timestamptz` | `ends_at` null (open-ended) or after `starts_at` |
+| `max_per_order` | `smallint` | null, or 1–10 units of each product per order |
+
+### `orders`, `order_items`, `order_events`
+
+**`orders` holds personal data** (name, email, phone, address).
+
+| Column | Type | Constraint |
+|---|---|---|
+| `number` | `text` | unique, `AUR-XXXX-XXXX`; random, so it does not reveal how much is sold |
+| `idempotency_key` | `uuid` | unique; a repeated checkout request finds its first order |
+| `status` | `text` | `new`, `packed`, `shipped`, `delivered` or `cancelled` |
+| `fulfilment`, `payment_method` | `text` | `delivery`/`pickup` · `card`/`cod`/`pickup` |
+| `address_*`, `city`, `postal_code`, `country` | `text` | required for a delivery (`orders_delivery_has_address`) |
+| `currency_code`, `currency_rate` | `text`, `numeric(14,6)` | what the shopper saw; amounts are stored in USD |
+| `units`, `subtotal_usd`, `delivery_usd`, `total_usd` | `integer`, `numeric(12,2)` | `total = subtotal + delivery` (`orders_total_adds_up`) |
+
+`order_items` keeps a snapshot (code, title, colour, size, quantity 1–99, unit price), so an
+order stays readable after its product is deleted. `cost_usd` is the first-in-first-out cost
+of its units, or null when stock was not tracked. `order_events` is the order's history: status,
+note, and who acted (`storefront`, or the admin's email).
+
+Indexes: orders by date and by status and date; items by product; events by order.
+
+### `stock_lots` and `stock_movements`
+
+| Table | Meaning |
+|---|---|
+| `stock_lots` | One row per delivery, product and size, with its unit cost. `quantity_remaining` stays between 0 and `quantity_received`. Consumed by `received_at`, then `seq` |
+| `stock_movements` | Append-only ledger. `kind` is `receipt` or `return` (positive), `sale` or `write_off` (negative) |
+
+A partial index on lots with units left keeps the queue lookup small as emptied lots pile up.
+The view `stock_levels` (`security_invoker`) sums units and value per product and size.
+
 ## Functions
+
+| Function | Does, in one transaction |
+|---|---|
+| `place_order(p_order, p_items)` | Saves the order, locks its products in id order, takes stock for tracked products, records costs. Returns the existing order for a known key |
+| `transition_order(p_order_id, p_from, p_to, p_note, p_actor)` | Moves the status only if it is still `p_from`. Cancelling returns units to the lots they came from |
+| `receive_stock(p_product_id, p_lines, p_unit_cost_usd, p_received_at, p_note)` | Adds the lots and ledger rows, and turns tracking on |
+| `write_off_stock(p_product_id, p_size, p_quantity, p_note)` | Takes units out, oldest first, with a reason |
+| `consume_stock_fifo(…)` | Used by the others: takes units from the oldest lots and returns their cost |
+
+They raise `PT404` and `PT409`, which PostgREST returns as HTTP 404 and 409, with details in
+JSON. They are `security invoker` with an empty `search_path`, and only `service_role` may
+execute them. `supabase/tests/stock_orders_drops.test.sql` tests them (32 pgTAP tests).
 
 `reorder_looks(look_ids uuid[])` sets `looks.sort_order` from the array order in one
 statement, so the storefront never sees a half-applied order. It raises SQLSTATE `22023`
 unless the array lists every look exactly once. `EXECUTE` is revoked from `public`,
-`anon` and `authenticated` and granted only to `service_role`. Both functions use
+`anon` and `authenticated` and granted only to `service_role`. Every function uses
 `set search_path = ''`.
 
 ## Row level security
 
-RLS is enabled on all four tables. Browsers (the `anon` and `authenticated` roles) can
+RLS is enabled on every table. Browsers (the `anon` and `authenticated` roles) can
 **read only what the storefront may show**, and nobody but the service role can write.
 
 | Table | Policy (`select`, to `anon, authenticated`) |
@@ -173,6 +308,7 @@ RLS is enabled on all four tables. Browsers (the `anon` and `authenticated` role
 | `currencies` | `is_active` |
 | `looks` | `is_published` |
 | `products` | `is_published` and the parent look `is_published` |
+| `drops`, `orders`, `order_items`, `order_events`, `stock_lots`, `stock_movements` | none: no policy, and all privileges are revoked. Shoppers see drops and capped stock through the API's catalog |
 
 There are no insert, update or delete policies. As defence in depth, those table
 privileges are also revoked from `anon` and `authenticated`. The API writes with the
@@ -191,6 +327,7 @@ type.
 ```bash
 supabase start                       # local stack (API on :55421, DB on :55422)
 supabase db reset                    # re-apply all migrations, then supabase/seed.sql
+supabase test db                     # pgTAP tests in supabase/tests/ (rolled back at the end)
 supabase migration new <name>        # create the next migration; never edit applied ones
 ```
 
@@ -206,3 +343,10 @@ its header and pull request. For `20261228062412_lkr_default_currency_live_rates
 `alter table public.store_settings drop column live_exchange_rates, drop column
 default_currency;`, then delete the LKR row if nothing else uses it. The API keeps working
 without the columns (it falls back to USD and live rates on).
+
+For `20261228133759_product_categories.sql`: `alter table public.products drop column
+category;`. The letter sizes of re-sized footwear are not restored; set them again in the
+admin. For `20261228133802_stock_orders_drops.sql`: drop its functions, the view, the new
+tables, then `products.drop_id` and `products.track_stock`. **This deletes every order and the
+stock history.** Prefer rolling back the applications: the old versions ignore the new tables
+and columns.
