@@ -76,6 +76,10 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   API (`GET /v1/size-guide`).
 - Database: migrations `20261228133759_product_categories.sql` and
   `20261228133802_stock_orders_drops.sql`, with pgTAP tests (`supabase test db`).
+- Admin: amounts are shown in the store's default currency (LKR) instead of always in dollars.
+  "Show amounts in" (sidebar; top bar on phones) picks another active currency and is
+  remembered in the browser. Orders match what the shopper saw, and fields that take USD say
+  what the amount comes to.
 
 ### Fixed
 
