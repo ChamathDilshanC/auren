@@ -60,6 +60,22 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   calls the storefront's new `POST /api/revalidate`, so the change shows on the next page
   load. New variables: `STOREFRONT_REVALIDATE_URL`, `STOREFRONT_REVALIDATE_SECRET` and
   `STOREFRONT_REVALIDATE_TIMEOUT_SECONDS` (API), `REVALIDATE_SECRET` (storefront).
+- Orders (ADR-0008): the checkout saves orders through `POST /v1/orders`, in payment test
+  mode. Orders are priced by the API, never accept card details, and cannot be placed twice
+  by a retry. A refused order says why and offers a fix.
+- Admin: an Orders page with charts of revenue per day and best sellers (suiss/ui), search,
+  filters and paging, and an order page with costs, profit, history, status steps and
+  cancellation. The dashboard shows 30 days of sales, orders to pack and sizes running out.
+- Stock with first in, first out costing: deliveries by size with a unit cost, write-offs, the
+  queue, a movement history and charts. Sold-out and low sizes show on the storefront. A
+  product is limited by stock only after its first delivery.
+- Drops: timed releases with a countdown on the storefront, an optional end and a limit per
+  order, managed in the admin.
+- Product categories. The category decides the sizes on offer: letters, EU 36–47 for footwear,
+  or "One size" for accessories. Shoppers see a UK / US / foot-length guide, computed by the
+  API (`GET /v1/size-guide`).
+- Database: migrations `20261228133759_product_categories.sql` and
+  `20261228133802_stock_orders_drops.sql`, with pgTAP tests (`supabase test db`).
 
 ### Fixed
 
@@ -77,6 +93,8 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Security
 
+- Orders hold personal data: the new tables have RLS on, no policies and no privileges for
+  browser roles. Order endpoints log no customer data.
 - API: every response refuses framing (`X-Frame-Options: DENY`,
   `frame-ancestors 'none'`). The documentation page runs under a hash-based CSP with
   `default-src 'none'`.
@@ -92,6 +110,10 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Changed
 
+- Footwear that carried letter sizes is sold in EU 40–45 after the category migration.
+- "Add whole look" adds only pieces that are on sale, and asks for the shoe size instead of
+  guessing one.
+- The bag drops sizes that a product no longer offers.
 - `GET /v1/catalog` sends `Cache-Control: public, max-age=0, must-revalidate` (was
   `max-age=15, s-maxage=30`). The storefront's time-based fallback is 15 s, with a 5 minute
   limit (was 30 s and 1 hour).

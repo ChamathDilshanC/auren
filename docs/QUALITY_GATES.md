@@ -14,11 +14,13 @@ Not applicable / Not run / Blocked** — never assumed. Policy: [AGENTS.md §16]
 | Build | n/a (interpreted) | `pnpm build` | `pnpm build` | — |
 | Docs links | — | — | — | `node scripts/check-docs.mjs` |
 | Migrations | — | — | — | `supabase db reset` on a local stack (when Docker is available) |
+| Database tests | — | — | — | `supabase test db` on a local stack: pgTAP tests in `supabase/tests/` (when Docker is available; not in CI) |
 | Visual check | — | Browser at desktop, ~900, ~390 px | Browser at desktop, ~900, ~390 px | — |
 
-Status of the tooling: **Implemented · Verified**. Every gate above runs in CI for its
-repository and passed on each module's first merged pull request (2026-12-25). Each module
-README lists its commands.
+Status of the tooling: **Implemented · Verified**. The code gates and the docs link check run
+in CI for their repository and passed on each module's first merged pull request (2026-12-25).
+The migration, database and visual checks are run by hand. Each module README lists its
+commands.
 
 ## 2. CI
 
@@ -40,7 +42,9 @@ GitHub app also scans every pull request for secrets.
 - Zero lint errors, zero type errors, zero failing tests, successful build.
 - Coverage: no numeric threshold yet (no baseline). Critical logic must be tested:
   API auth/role checks, validation, catalog filtering, reorder; storefront layout math,
-  money conversion/formatting, bag totals and shipping rule, search filtering, tag placement.
+  money conversion/formatting, bag totals and shipping rule, search filtering, tag placement;
+  FIFO consumption and cost, order pricing and refusals, idempotent retries, restocking on
+  cancellation, drop windows and limits.
 - Performance budgets are **Proposed** (PRD NFR-006) and not enforced until measured.
 
 ## 4. Security checks
@@ -61,6 +65,11 @@ Gitleaks, CodeQL and OSV-Scanner are **Proposed**, not installed.
 - [ ] Hover tag → chips; chip adds; tag opens quick view; tag flips near edges.
 - [ ] Quick view: no-size shake, add with size, accordion.
 - [ ] Bag: qty ± , remove, shipping rule, checkout toast; persists after reload.
+- [ ] Stock: sold-out size disabled, "Only n left", "+" stops at the limit; an order for more
+      than is left is refused with a fix, and goes through after it.
+- [ ] Drop: countdown on the look, tag and quick view; locked before the start, open after it.
+- [ ] Order: appears in the admin; pack, ship, deliver; cancel returns the units.
+- [ ] Charts: tooltip, table view, empty and loading states.
 - [ ] Search "boot" → 3 results; result opens look + quick view.
 - [ ] Currency switch counts prices; JPY has no decimals.
 - [ ] Fullscreen toggle; lens hold; custom cursor labels; `?rec`.
