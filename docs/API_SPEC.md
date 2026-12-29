@@ -96,7 +96,7 @@ is not part of the OpenAPI document and never lists admin routes or configuratio
 
 ### `GET /health`
 
-Liveness. Response `200`: `{ "status": "ok", "version": "0.1.0", "backend": "supabase" }`.
+Liveness. Response `200`: `{ "status": "ok", "version": "1.0.0", "backend": "supabase" }`.
 `backend` is `memory` or `supabase`.
 
 ### `GET /v1/catalog`

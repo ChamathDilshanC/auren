@@ -26,8 +26,9 @@ hotspot, price, currency and store setting that the storefront shows.
 | `auren-admin` | `apps/admin` | Next.js + Tailwind + suiss/ui admin panel (port 3001) |
 | `auren-api` | `services/api` | FastAPI catalog and admin API over Supabase (port 8000) |
 
-All repositories are private on GitHub under `ChamathDilshanC`. The integration
-branch of every repository is `main`.
+All repositories are public on GitHub under `ChamathDilshanC` (since 2026-12-29), so commits,
+branches, pull requests and CI logs can be read by anyone. The integration branch of every
+repository is `main`.
 
 ## 2. Required reading sequence
 
@@ -427,6 +428,8 @@ without repetitive confirmation, **provided**:
 5. Confirm the PR is actually merged; then `git switch main && git pull --ff-only origin main`.
 
 A merge is not a deployment. Never claim a deployment or release that did not happen.
+Versioning and the release steps are in [CONTRIBUTING.md §13](CONTRIBUTING.md#13-changelog-and-versioning);
+publishing a release needs the maintainer's explicit request (§24).
 
 ## 21. Absolute branch preservation
 

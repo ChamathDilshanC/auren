@@ -13,7 +13,7 @@ submodule" architecture.
 
 - `auren` is the **parent repository**. It owns governance (`AGENTS.md`, `CLAUDE.md`),
   the documentation suite, the Supabase project (`supabase/`) and the submodule wiring.
-- Each application is its own private GitHub repository, mounted as a submodule:
+- Each application is its own GitHub repository, mounted as a submodule:
   `apps/storefront` → `auren-storefront`, `apps/admin` → `auren-admin`,
   `services/api` → `auren-api`.
 - Every submodule has its own CI, lockfile, README, `AGENTS.md` and `CLAUDE.md`.
@@ -33,11 +33,10 @@ submodule" architecture.
 - Negative: cross-module changes need several PRs and a parent pointer bump;
   contributors must clone with `--recurse-submodules`.
 - The merge order and pointer rules are in [AGENTS.md §22](../../AGENTS.md#22-submodule-and-multi-repository-workflow).
-- Parent CI cannot check out private submodules with the default token, so it only
-  validates parent content (docs links). Module CI runs in each submodule.
+- Parent CI validates parent content only (docs links). Module CI runs in each submodule.
 
 ## Implementation status
 
-Repositories created 2026-12-24 (private). **Implemented** (2026-12-25): the three
+Repositories created 2026-12-24 as private and made public on 2026-12-29. **Implemented** (2026-12-25): the three
 submodules are registered in the parent (`.gitmodules`), each pointing at its first merged
 `main` commit.

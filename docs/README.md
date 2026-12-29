@@ -54,7 +54,7 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 ## Module documentation
 
 Each submodule repository has its own `README.md`, `AGENTS.md` and `CLAUDE.md`. In a
-recursive clone they are under the module paths; on GitHub (private repositories):
+recursive clone they are under the module paths; on GitHub:
 
 | Module | Path | Repository |
 |---|---|---|
