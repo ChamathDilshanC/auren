@@ -4,6 +4,8 @@
 
 **An interactive techwear lookbook store with a full admin panel.**
 
+[![Latest release](https://img.shields.io/github/v/release/ChamathDilshanC/auren?label=release&color=0d0d0d)](https://github.com/ChamathDilshanC/auren/releases/latest)
+
 [Visit the store](https://auren.chamathdilshan.com) · [Feature tour](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Run it locally](#getting-started)
 
 </div>

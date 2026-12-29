@@ -113,11 +113,29 @@ Open issues in the repository that owns the code (storefront, admin, API) or in 
 for docs, schema and cross-cutting topics. Include steps to reproduce, expected vs actual
 behaviour, browser/OS and screenshots for UI bugs. Never paste credentials or tokens.
 
-## 13. Changelog
+## 13. Changelog and versioning
 
 Record user-visible and operational changes under `## [Unreleased]` in
 [CHANGELOG.md](CHANGELOG.md) using Added / Changed / Fixed / Improved / Security /
 Deprecated / Removed. Don't invent versions or release dates.
+
+Versions follow [Semantic Versioning](https://semver.org): a breaking change raises the first
+number, a new feature the second, a fix the third. The four repositories are released together
+under one number, so `v1.0.0` here points at `v1.0.0` of every module. A release needs the
+maintainer's explicit request:
+
+1. Set the version in each module: `package.json` in the storefront and admin;
+   `pyproject.toml`, `app/__init__.py` and `uv.lock` (`uv lock`) in the API.
+2. In the parent, move the `[Unreleased]` entries under `## [x.y.z] - YYYY-MM-DD`, update the
+   version in [docs/API_SPEC.md](docs/API_SPEC.md) and bump the submodule pointers.
+3. After the PRs are merged, tag `main` in each repository, modules first, and publish:
+
+```bash
+git tag -a vX.Y.Z -m "AUREN X.Y.Z" && git push origin vX.Y.Z
+gh release create vX.Y.Z --verify-tag --latest --title "vX.Y.Z" --notes-file <file>
+```
+
+Never move or delete a published tag; release a new version instead.
 
 ## 14. Security and sensitive data
 

@@ -1,9 +1,16 @@
 # Changelog
 
 All notable changes to the AUREN platform are recorded here. Categories: Added, Changed,
-Fixed, Improved, Security, Deprecated, Removed. No versions have been released yet.
+Fixed, Improved, Security, Deprecated, Removed. Versions follow
+[Semantic Versioning](https://semver.org), and the four repositories share one version number
+([CONTRIBUTING.md](CONTRIBUTING.md#13-changelog-and-versioning)).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-29
+
+First public release: the lookbook storefront, the admin panel, the API and the database.
+Payments run in test mode, so no money is taken.
 
 ### Added
 
@@ -118,6 +125,7 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Changed
 
+- All four repositories are public, and every version has a tag and a GitHub release.
 - Footwear that carried letter sizes is sold in EU 40–45 after the category migration.
 - "Add whole look" adds only pieces that are on sale, and asks for the shoe size instead of
   guessing one.
@@ -159,3 +167,6 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 - The admin product dialog uses the screen width: one column on phones, two from 768 px
   and three from 1280 px. It needs no scrolling at 1280 × 720 and larger. The "New look"
   dialog is wider too.
+
+[Unreleased]: https://github.com/ChamathDilshanC/auren/compare/v1.0.0...main
+[1.0.0]: https://github.com/ChamathDilshanC/auren/releases/tag/v1.0.0
