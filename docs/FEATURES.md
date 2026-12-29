@@ -249,7 +249,7 @@ flowchart LR
   A["Admin panel<br/>looks · prices · stock · drops"] -->|saves a change| P["AUREN API"]
   P -->|refreshes the store| S["Storefront"]
   S -->|places an order| P
-  P -->|takes stock and records the order| A
+  P -->|shows the order| A
 ```
 
 The exact rules behind each feature, and whether it has been tested, are in the
