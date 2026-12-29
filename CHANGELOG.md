@@ -80,6 +80,8 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   "Show amounts in" (sidebar; top bar on phones) picks another active currency and is
   remembered in the browser. Orders match what the shopper saw, and fields that take USD say
   what the amount comes to.
+- Documentation: a [feature tour](docs/FEATURES.md) with a picture and an explanation of every
+  storefront and admin feature, and the project film in the root and storefront READMEs.
 
 ### Fixed
 

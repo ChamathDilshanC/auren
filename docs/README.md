@@ -20,6 +20,7 @@ the AUREN platform. The canonical engineering policy is the root [AGENTS.md](../
 
 | Document | Purpose |
 |---|---|
+| [FEATURES.md](FEATURES.md) | What it looks like: the film, and a picture and explanation of every feature |
 | [PRD.md](PRD.md) | What we build and why |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | How it looks and moves |
