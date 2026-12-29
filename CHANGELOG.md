@@ -140,6 +140,13 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
   (from 1100 px wide, under 900 px tall), which still need no scrolling. Delivery and
   payment options stack as a list outside tablets and short screens. On phones, toasts sit
   above the fixed pay bar, and the back link and "Use test card" have larger hit areas.
+- The checkout is roomier and easier to follow. Type, inputs and gaps now grow with the
+  screen instead of switching between two tiers, and it still needs no scrolling from
+  1280 × 720. Contact comes first (email at full width), then delivery and payment, and card
+  fields open inside the Card option. A field shows its error as soon as the shopper leaves
+  it. "More ways to pay" is one small row of logos, the coupon field opens from a link, a bar
+  shows how close free delivery is, and product names are no longer cut off in the summary.
+  The confirmation and the empty bag are centred.
 - Payment options show official logos: Visa, Mastercard and Amex on the card option, and
   Koko, Mintpay, Payzy, Apple Pay, Google Pay and PayPal under "More ways to pay · Under
   development".
