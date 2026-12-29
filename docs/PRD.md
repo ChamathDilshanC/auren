@@ -5,7 +5,7 @@
 | Product | AUREN interactive lookbook store + admin panel |
 | Maintainer | [@ChamathDilshanC](https://github.com/ChamathDilshanC) |
 | Document status | Living document — statuses updated with each merged task |
-| Last reviewed | 2026-12-28 |
+| Last reviewed | 2026-12-29 |
 
 Status legend: **Implemented** · **Verified** · **Proposed** · **Assumption** · **Open Question**
 (see [docs/README.md](README.md#evidence-legend)).
@@ -113,8 +113,8 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 | FR-022 | Responsive rules at ≤ 1100, ≤ 900 and ≤ 640 px; touch drag via pointer events; custom cursor hidden on coarse pointers | P0 | Implemented · Verified |
 | FR-023 | Catalog loaded from the API (`GET /v1/catalog`) and cached; admin changes refresh it on demand, so they show on the next page load (15 s background refresh as the fallback); bundled seed snapshot used when the API is not configured or unreachable | P0 | Implemented · Verified (local end to end) |
 | FR-024 | Store name (logo, loader, page title) comes from admin settings; default **AUREN** | P1 | Implemented |
-| FR-025 | Checkout page `/checkout` (demo, `noindex`): delivery (admin fee, free over threshold) or store pickup (free); contact and shipping address validated on submit, then live; first invalid field focused; order summary with thumbnails, currency switch, savings and the rate source. From 1100 px the whole checkout fits one screen (details, payment, summary with the pay button), roomy on tall screens and compact on short ones; sticky summary with the pay button from 900 px; below that a collapsible summary and a fixed pay bar | P0 | Implemented · Verified |
-| FR-026 | Payment methods: card in **test mode** (allowlisted test numbers only, "Use test card" fills one; Visa, Mastercard and Amex logos), cash on delivery, pay at pickup; Koko, Mintpay and Payzy (buy now, pay later) and Apple Pay, Google Pay and PayPal shown with their official logos as **under development**; coupon field is a placeholder | P0 | Implemented · Verified |
+| FR-025 | Checkout page `/checkout` (demo, `noindex`): delivery (admin fee, free over threshold) or store pickup (free); contact first, then delivery and payment; a field is checked when it is left and everything on submit, then live; first invalid field focused; order summary with thumbnails, currency switch, savings and the rate source. From 1100 px the whole checkout fits one screen (contact and delivery, payment, summary with the pay button), with type and spacing that grow with the screen; sticky summary with the pay button from 900 px; below that a collapsible summary and a fixed pay bar | P0 | Implemented · Verified |
+| FR-026 | Payment methods: card in **test mode** (allowlisted test numbers only, "Use test card" fills one; Visa, Mastercard and Amex logos), cash on delivery, pay at pickup; Koko, Mintpay and Payzy (buy now, pay later) and Apple Pay, Google Pay and PayPal shown in one small row with their official logos as **under development**; coupon field is a placeholder | P0 | Implemented · Verified |
 | FR-027 | Confirm: the order is saved through the API with a progress toast (never with card data), then the bag is cleared (in every tab) and the card fields are emptied; confirmation with the order number and a printed, tear-off receipt. A refusal names the piece, refreshes the stock and offers "Change to n" or "Remove"; an unclear outcome is reported as unconfirmed, and a retry cannot order twice | P0 | Implemented · Verified (local end to end) |
 | FR-028 | Toasts for the lookbook and checkout through goey-toast (success, info, error, progress), announced to screen readers | P1 | Implemented · Verified |
 | FR-029 | What can be bought: sold-out sizes disabled, "Only n left" from 3 units, quantities stop at the stock (at most 10 per line); a drop counts down, unlocks by itself, ends and limits units per order; shoes use EU sizes with a UK / US / foot-length guide and never get a default size | P0 | Implemented · Verified (local) |
@@ -137,7 +137,7 @@ Priority: **P0** must-have for MVP, **P1** should-have, **P2** nice-to-have.
 - **AC-018** A first-time visitor sees LKR prices. With live rates the order summary
   says "shown in LKR at the daily rate of <date>".
 - **AC-025** Submitting an empty checkout shows inline errors, an error toast and focuses
-  "Full name".
+  "Email".
 - **AC-026** Card number `4111 1111 1111 1111` is rejected with "Test mode: only test cards
   are accepted"; `4242 4242 4242 4242` with a future date and 3 digits is accepted.
 - **AC-027** After confirming, the bag count is 0 and the receipt shows the order number,
