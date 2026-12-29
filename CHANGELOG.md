@@ -79,6 +79,8 @@ Fixed, Improved, Security, Deprecated, Removed. No versions have been released y
 
 ### Fixed
 
+- Admin: after creating a look, the "New look" form still held that look's names, slug and
+  image, so the next look could be saved with the wrong picture. The form now opens empty.
 - Fullscreen on the storefront cut off the top of the model's head. It now leaves 5.5 % of
   headroom (zoom 1.1× instead of 1.14×).
 - A newly published look or other admin edit could stay missing from the storefront: the
