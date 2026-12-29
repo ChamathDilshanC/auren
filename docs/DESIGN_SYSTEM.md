@@ -254,7 +254,8 @@ Toast/Sonner-style notifications — installed from the `@esuiss` registry into 
 Custom admin components: `LookCanvas` (image + subject box + hotspot overlay editor),
 `HotspotPicker` (click, drag or arrow keys to place a hotspot; a dashed blue frame shows
 the part the quick view crops), `CropPreview` (same crop math as the storefront; `stacked`
-puts the quick view above the bag thumbnail), `SwatchEditor`, `PriceInput`, `SizeToggles`.
+puts the quick view above the bag thumbnail), `CurrencyPicker` (sidebar with the rate under it,
+code only in the phone top bar), `SwatchEditor`, `PriceInput`, `SizeToggles`.
 Image fields read the subject box from each new image (`detectSubjectBox`: transparent
 pixels, or a plain studio background) and say whether it was found.
 
