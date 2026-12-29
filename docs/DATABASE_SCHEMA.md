@@ -14,9 +14,9 @@ schema after all migrations:
 | `20261228133802_stock_orders_drops.sql` | Drops, orders, stock lots and the movement ledger, the `stock_levels` view, the functions that change them, `products.drop_id` and `products.track_stock` |
 
 Status: **Implemented · Verified** on the local Supabase stack through the API's Supabase
-backend, the admin and the storefront. The first two migrations also run in production. The
-two `202612281337…`/`202612281338…` migrations were verified locally on 2026-12-28 (pgTAP,
-API end-to-end run, browser); production needs the maintainer's approval before each push.
+backend, the admin and the storefront. All four migrations also run in production; the two
+commerce migrations were applied there on 2026-12-29 with the maintainer's approval, which
+every production push needs.
 
 ## Entity relationships
 

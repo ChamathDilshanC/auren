@@ -201,7 +201,7 @@ defaults (USD, live rates on), and the admin cannot save the two new settings. A
 `exchange_rates` object. Applied to production on 2026-12-28.
 
 **Orders, stock and drops ([ADR-0008](ADR/0008-saved-orders-fifo-stock-timed-drops.md)):**
-the order matters.
+the order matters. Steps 1 and 2 were done in production on 2026-12-29.
 
 1. `supabase db push --remote --dry-run --skip-vault`, then the same without `--dry-run`, for
    `20261228133759_product_categories.sql` and `20261228133802_stock_orders_drops.sql`. The
